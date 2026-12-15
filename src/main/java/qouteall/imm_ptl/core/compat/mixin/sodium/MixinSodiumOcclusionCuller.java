@@ -1,6 +1,9 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): ported to Sodium 0.8.13
+// (OcclusionCuller.Visitor became RenderSectionVisitor; processQueue now reads the camera section too).
 package qouteall.imm_ptl.core.compat.mixin.sodium;
 
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
+import net.caffeinemc.mods.sodium.client.render.chunk.lists.RenderSectionVisitor;
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.OcclusionCuller;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
 import net.minecraft.core.SectionPos;
@@ -31,6 +34,10 @@ public abstract class MixinSodiumOcclusionCuller {
     @Unique
     private @Nullable SectionPos ip_modifiedStartPoint;
     
+    // static copy for the static processQueue method (rendering is single threaded)
+    @Unique
+    private static @Nullable SectionPos ip_staticModifiedStartPoint;
+    
     @Unique
     private static boolean ip_tolerantInitialFrustumTestFail;
     
@@ -41,11 +48,12 @@ public abstract class MixinSodiumOcclusionCuller {
     )
     boolean modifyUseOcclusionCulling(
         boolean originalValue,
-        OcclusionCuller.Visitor visitor, Viewport viewport, float searchDistance, boolean useOcclusionCulling, int frame
+        RenderSectionVisitor visitor, Viewport viewport, float searchDistance, boolean useOcclusionCulling, int frame
     ) {
         boolean doUseOcclusionCulling = PortalRendering.shouldEnableSodiumCaveCulling();
         
         ip_modifiedStartPoint = null;
+        ip_staticModifiedStartPoint = null;
         ip_tolerantInitialFrustumTestFail = false;
         
         if (PortalRendering.isRendering()) {
@@ -55,6 +63,7 @@ public abstract class MixinSodiumOcclusionCuller {
             ip_modifiedStartPoint = portal.getPortalShape().getModifiedVisibleSectionIterationOrigin(
                 portal, cameraPos
             );
+            ip_staticModifiedStartPoint = ip_modifiedStartPoint;
             if (ip_modifiedStartPoint != null) {
                 doUseOcclusionCulling = false;
                 
@@ -100,6 +109,24 @@ public abstract class MixinSodiumOcclusionCuller {
     private SectionPos redirectGetChunkCoordInInitWithinWorld(Viewport instance) {
         if (ip_modifiedStartPoint != null) {
             return ip_modifiedStartPoint;
+        }
+        
+        return instance.getChunkCoord();
+    }
+    
+    // Sodium 0.8: processQueue picks outward search directions from the camera section,
+    // so it has to use the modified start point too when rendering through a portal
+    @Redirect(
+        method = "processQueue",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/caffeinemc/mods/sodium/client/render/viewport/Viewport;getChunkCoord()Lnet/minecraft/core/SectionPos;"
+        ),
+        remap = false
+    )
+    private static SectionPos redirectGetChunkCoordInProcessQueue(Viewport instance) {
+        if (ip_staticModifiedStartPoint != null) {
+            return ip_staticModifiedStartPoint;
         }
         
         return instance.getChunkCoord();

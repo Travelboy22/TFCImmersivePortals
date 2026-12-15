@@ -1,0 +1,17 @@
+TFC Immersive Portals
+Copyright 2026 Travelboy22 (changes for the TerraFormaRoma modpack)
+
+This product is a modified version of Immersive Portals for NeoForge 6.0.7
+  https://github.com/iPortalTeam/ImmersivePortalsModForNeo
+  Original authors: qouteall, Nick1st and the iPortalTeam contributors.
+  Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This is not an official Immersive Portals release. Please report problems with
+this fork to Travelboy22, not to the Immersive Portals team.
+
+Changes made in this fork (see CHANGES-TFC.md and the git history for details):
+  - New mod ids (tfcimmersiveportals, tfcimmersiveportals_util,
+    tfcimmersiveportals_extras) and display name "TFC Immersive Portals".
+  - Ported the Sodium compatibility mixins to Sodium 0.8.13.
+  - Build compiles against the Sodium and Iris versions used in TerraFormaRoma.
+Files changed by this fork carry a "Modified by Travelboy22" note at the top.

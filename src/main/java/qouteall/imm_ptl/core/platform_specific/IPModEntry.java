@@ -19,7 +19,7 @@ import qouteall.q_misc_util.Helper;
 @Mod(IPModEntry.MODID)
 public class IPModEntry {
 
-    public static final String MODID = "immersive_portals_core";
+    public static final String MODID = "tfcimmersiveportals";
 
     public IPModEntry(IEventBus modEventBus) {
         modEventBus.addListener(RegisterEvent.class, registerEvent ->

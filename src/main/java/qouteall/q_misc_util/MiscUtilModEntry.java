@@ -9,7 +9,7 @@ import static qouteall.q_misc_util.MiscUtilModEntry.MOD_ID;
 
 @Mod(MOD_ID)
 public class MiscUtilModEntry {
-    public static final String MOD_ID = "q_misc_util";
+    public static final String MOD_ID = "tfcimmersiveportals_util";
 
     public MiscUtilModEntry(IEventBus eventBus) {
         onInitialize();
