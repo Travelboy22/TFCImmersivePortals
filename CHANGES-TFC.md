@@ -5,6 +5,11 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
+## 6.0.7-tfc.2
+- The first-start screen's icon showed as a magenta/black square (upstream bug: it loads
+  `immersive_portals:icon.png`, but the icon was only at the jar root). The icon is now also at
+  `assets/immersive_portals/icon.png`.
+
 ## 6.0.7-tfc.1
 - New mod ids so it can't be mistaken for upstream: `tfcimmersiveportals`, `tfcimmersiveportals_util`,
   `tfcimmersiveportals_extras` (upstream: `immersive_portals_core`, `q_misc_util`, `imm_ptl`).
