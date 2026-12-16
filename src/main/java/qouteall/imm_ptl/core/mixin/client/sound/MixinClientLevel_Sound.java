@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): skip cross-portal sound lookup off the render thread (AsyncParticles).
 package qouteall.imm_ptl.core.mixin.client.sound;
 
 import net.minecraft.client.Minecraft;
@@ -45,7 +46,14 @@ public class MixinClientLevel_Sound {
         if (!IPGlobal.enableCrossPortalSound) {
             return;
         }
-        
+
+        // TFC Immersive Portals: AsyncParticles runs animateTick (and the sounds it plays) on worker
+        // threads, where looking up nearby portal entities is not allowed. Off the render thread,
+        // leave the sound to vanilla instead of routing it through a portal.
+        if (!minecraft.isSameThread()) {
+            return;
+        }
+
         ClientLevel this_ = (ClientLevel) (Object) this;
         Vec3 soundPos = new Vec3(x, y, z);
         
