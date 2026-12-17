@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): no extra particle engine tick when AsyncParticles is loaded.
 package qouteall.imm_ptl.core;
 
 import de.nick1st.imm_ptl.events.ClientExitEvent;
@@ -50,6 +51,10 @@ import java.util.stream.Collectors;
 @SuppressWarnings("resource")
 //@OnlyIn(Dist.CLIENT)
 public class ClientWorldLoader {
+    
+    // TFC Immersive Portals: see tickRemoteWorldRandomTicksClient
+    private static final boolean ip_asyncParticlesLoaded =
+        net.neoforged.fml.ModList.get().isLoaded("asyncparticles");
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientWorldLoader.class);
     
     private static final CountDownInt LOG_LIMIT = new CountDownInt(20);
@@ -187,7 +192,12 @@ public class ClientWorldLoader {
                 );
             }
             
-            CLIENT.particleEngine.tick();
+            // TFC Immersive Portals: AsyncParticles ticks every particle (all worlds) on its own worker
+            // threads. A second ParticleEngine.tick() from here races with its cleanup and can crash
+            // ("particle" is null in AsyncTickBehavior.shouldRemove), so leave the ticking to it.
+            if (!ip_asyncParticlesLoaded) {
+                CLIENT.particleEngine.tick();
+            }
             
             ((IECamera) camera).portal_setPos(oldCameraPos);
         });

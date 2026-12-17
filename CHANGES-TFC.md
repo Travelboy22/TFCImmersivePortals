@@ -5,6 +5,12 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
+## 6.0.7-tfc.3 (in progress)
+- Crash fix with AsyncParticles: near a portal, `ClientWorldLoader.tickRemoteWorldRandomTicksClient`
+  ticked the whole ParticleEngine a second time for the other world. That raced with AsyncParticles'
+  worker threads and crashed with "particle is null" in AsyncTickBehavior.shouldRemove. When
+  AsyncParticles is loaded the extra tick is skipped; AsyncParticles already ticks every particle.
+
 ## 6.0.7-tfc.2
 - The first-start screen's icon showed as a magenta/black square (upstream bug: it loads
   `immersive_portals:icon.png`, but the icon was only at the jar root). The icon is now also at
