@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -23,7 +22,7 @@ import qouteall.imm_ptl.core.render.context_management.WorldRenderInfo;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -45,6 +44,13 @@ import java.util.Map;
  * rule ({@link qouteall.imm_ptl.core.compat.mixin.tfc.MixinTfcClimateRenderCache}). After the
  * player walks through, the kept rain carries on until TerraFirmaCraft's own value has caught
  * up, so the weather does not blink at the crossing.
+ * <p>
+ * Whether it rains in a viewed world is asked while its view is drawn, not in the client
+ * tick, and the tick only moves the kept value towards the answer. The answer depends on
+ * TerraFirmaCraft's calendar, and a mod that shows the world of another server through a
+ * portal (Porta Amicorum) puts that world's calendar in place only for as long as the view is
+ * drawn. For the same reason the worlds are told apart by the world object and not by its
+ * dimension key, which such a mod changes when the player walks through.
  * <p>
  * TerraFirmaCraft is reached by name only. All of this runs on the render thread; a question
  * from another thread gets TerraFirmaCraft's own answer.
@@ -84,13 +90,14 @@ public final class IPTfcClientCompat {
 
     private static boolean rainReady = false;
 
-    private static final Map<ResourceKey<Level>, ViewedWorld> VIEWED = new HashMap<>();
+    /** By the world object, not by its dimension key: see the class comment. */
+    private static final Map<ClientLevel, ViewedWorld> VIEWED = new IdentityHashMap<>();
 
     private static long clientTicks = 0;
 
     /** TerraFirmaCraft's own rain value for the world the player stands in, as last asked for. */
     @Nullable
-    private static ResourceKey<Level> ownRainWorld;
+    private static ClientLevel ownRainLevel;
     private static float ownRain;
     private static long ownRainTick;
 
@@ -105,6 +112,13 @@ public final class IPTfcClientCompat {
         @Nullable
         Vec3 viewPosSource;
         long lastDrawnTick;
+
+        /** the client tick in which the climate was last asked, see {@link #askClimate} */
+        long askedTick = -1;
+        /** false for a world without climate rain, like the Nether: its own rain value is shown */
+        boolean climateRain;
+        /** the climate's answer: it rains at the place this world is seen from */
+        boolean raining;
 
         boolean rainKnown = false;
         float lastRain;
@@ -214,8 +228,8 @@ public final class IPTfcClientCompat {
 
         if (!playersWorld) {
             // asked outside of its view: the place it was last looked at from
-            ViewedWorld viewed = VIEWED.get(level.dimension());
-            if (viewed != null && viewed.level == level) {
+            ViewedWorld viewed = VIEWED.get(level);
+            if (viewed != null) {
                 return viewed.viewPos;
             }
         }
@@ -242,93 +256,58 @@ public final class IPTfcClientCompat {
         }
 
         if (player.level() == level) {
-            ViewedWorld viewed = VIEWED.get(level.dimension());
-            if (viewed != null && viewed.level == level && viewed.rainKnown) {
+            ViewedWorld viewed = VIEWED.get(level);
+            if (viewed != null && viewed.rainKnown) {
                 // the player just walked in: the rain this world was shown with carries on
                 return Mth.lerp(partialTick, viewed.lastRain, viewed.currRain);
             }
 
-            ownRainWorld = level.dimension();
+            ownRainLevel = level;
             ownRain = tfcValue;
             ownRainTick = clientTicks;
             return tfcValue;
         }
 
         ViewedWorld viewed = null;
+        boolean drawnNow = false;
         if (WorldRenderInfo.isRendering()) {
             WorldRenderInfo view = WorldRenderInfo.getTopRenderInfo();
             if (view.world == level) {
                 viewed = viewedNow(level, view.cameraPos);
+                drawnNow = true;
             }
         }
         if (viewed == null) {
             // outside of its view, for example while that world ticks
-            viewed = VIEWED.get(level.dimension());
-            if (viewed == null || viewed.level != level || !viewed.rainKnown) {
+            viewed = VIEWED.get(level);
+            if (viewed == null || !viewed.rainKnown) {
+                return tfcValue;
+            }
+        }
+
+        if (drawnNow && viewed.askedTick != clientTicks) {
+            // once per client tick, and in here: see the class comment
+            if (!askClimate(viewed)) {
                 return tfcValue;
             }
         }
 
         if (!viewed.rainKnown) {
-            if (level.dimension() == ownRainWorld && clientTicks - ownRainTick <= 2) {
+            if (!drawnNow) {
+                return tfcValue;
+            }
+
+            if (level == ownRainLevel && clientTicks - ownRainTick <= 2) {
                 // the player stood in this world a moment ago
                 viewed.lastRain = ownRain;
                 viewed.currRain = ownRain;
-                viewed.rainKnown = true;
             }
-            else if (!updateRain(viewed, true)) {
-                return tfcValue;
-            }
-        }
-
-        return Mth.lerp(partialTick, viewed.lastRain, viewed.currRain);
-    }
-
-    private static ViewedWorld viewedNow(ClientLevel level, Vec3 cameraPos) {
-        ResourceKey<Level> dimension = level.dimension();
-        ViewedWorld viewed = VIEWED.get(dimension);
-        if (viewed == null || viewed.level != level) {
-            viewed = new ViewedWorld(level);
-            VIEWED.put(dimension, viewed);
-        }
-
-        // one view draws with one camera position object, so this is once per view
-        if (viewed.viewPosSource != cameraPos) {
-            viewed.viewPosSource = cameraPos;
-            viewed.viewPos = BlockPos.containing(cameraPos);
-        }
-        viewed.lastDrawnTick = clientTicks;
-        return viewed;
-    }
-
-    /**
-     * The same steps as TerraFirmaCraft's own {@code ClimateRenderCache.onClientTick}, for the
-     * place a world is seen from.
-     *
-     * @param first true to take the state as it is, false to move a hundredth towards it
-     */
-    private static boolean updateRain(ViewedWorld viewed, boolean first) {
-        ClientLevel level = viewed.level;
-        try {
-            Object model = (Object) climateOfLevel.invokeExact((Level) level);
-            if ((boolean) supportsRain.invokeExact(model)) {
-                Object calendar = (Object) calendarOfLevel.invokeExact((LevelReader) level);
-                long ticks = (long) calendarTicks.invokeExact(calendar);
-                float rain = (float) rainOfModel.invokeExact(model, ticks);
-                float rainfall = (float) rainfallAt.invokeExact(model, (LevelReader) level, viewed.viewPos);
-                boolean raining = (boolean) isPrecipitating.invokeExact(rain, rainfall);
-
-                if (first) {
-                    viewed.lastRain = raining ? 1.0F : 0.0F;
-                    viewed.currRain = viewed.lastRain;
-                }
-                else {
-                    viewed.lastRain = viewed.currRain;
-                    viewed.currRain = Mth.clamp(viewed.currRain + (raining ? 0.01F : -0.01F), 0.0F, 1.0F);
-                }
+            else if (viewed.climateRain) {
+                // the state as it is
+                viewed.lastRain = viewed.raining ? 1.0F : 0.0F;
+                viewed.currRain = viewed.lastRain;
             }
             else {
-                // a world without climate rain, like the Nether: its own rain value as it is
                 viewed.lastRain = level.oRainLevel;
                 viewed.currRain = level.rainLevel;
             }
@@ -341,6 +320,50 @@ public final class IPTfcClientCompat {
                     level.dimension().location()
                 );
             }
+        }
+
+        return Mth.lerp(partialTick, viewed.lastRain, viewed.currRain);
+    }
+
+    private static ViewedWorld viewedNow(ClientLevel level, Vec3 cameraPos) {
+        ViewedWorld viewed = VIEWED.get(level);
+        if (viewed == null) {
+            viewed = new ViewedWorld(level);
+            VIEWED.put(level, viewed);
+        }
+
+        // one view draws with one camera position object, so this is once per view
+        if (viewed.viewPosSource != cameraPos) {
+            viewed.viewPosSource = cameraPos;
+            viewed.viewPos = BlockPos.containing(cameraPos);
+        }
+        viewed.lastDrawnTick = clientTicks;
+        return viewed;
+    }
+
+    /**
+     * Asks the world's climate whether it rains at the place the world is seen from, the way
+     * TerraFirmaCraft's own {@code ClimateRenderCache.onClientTick} asks for the player's
+     * place. The calendar that is in place at this moment decides the answer.
+     *
+     * @return false if TerraFirmaCraft could not be asked; the rain of portal views is off then
+     */
+    private static boolean askClimate(ViewedWorld viewed) {
+        ClientLevel level = viewed.level;
+        try {
+            Object model = (Object) climateOfLevel.invokeExact((Level) level);
+            if ((boolean) supportsRain.invokeExact(model)) {
+                Object calendar = (Object) calendarOfLevel.invokeExact((LevelReader) level);
+                long ticks = (long) calendarTicks.invokeExact(calendar);
+                float rain = (float) rainOfModel.invokeExact(model, ticks);
+                float rainfall = (float) rainfallAt.invokeExact(model, (LevelReader) level, viewed.viewPos);
+                viewed.raining = (boolean) isPrecipitating.invokeExact(rain, rainfall);
+                viewed.climateRain = true;
+            }
+            else {
+                viewed.climateRain = false;
+            }
+            viewed.askedTick = clientTicks;
             return true;
         }
         catch (Throwable e) {
@@ -353,6 +376,19 @@ public final class IPTfcClientCompat {
                     + "Portal views go back to the rain of the player's world.", e
             );
             return false;
+        }
+    }
+
+    /** One client tick of a kept rain value: a hundredth towards the climate's last answer. */
+    private static void advance(ViewedWorld viewed) {
+        if (viewed.climateRain) {
+            viewed.lastRain = viewed.currRain;
+            viewed.currRain = Mth.clamp(viewed.currRain + (viewed.raining ? 0.01F : -0.01F), 0.0F, 1.0F);
+        }
+        else {
+            // a world without climate rain, like the Nether: its own rain value as it is
+            viewed.lastRain = viewed.level.oRainLevel;
+            viewed.currRain = viewed.level.rainLevel;
         }
     }
 
@@ -381,12 +417,19 @@ public final class IPTfcClientCompat {
                     viewed.carryTicksLeft = CARRY_TICKS;
                 }
                 viewed.carryTicksLeft--;
-                if (!viewed.rainKnown || viewed.carryTicksLeft <= 0) {
+                if (!rainReady || !viewed.rainKnown || viewed.carryTicksLeft <= 0) {
                     iterator.remove();
                     continue;
                 }
                 viewed.viewPos = player.blockPosition();
                 viewed.viewPosSource = null;
+
+                // No view of this world is drawn any more. Asked here, for the player's place,
+                // at the moment TerraFirmaCraft asks for its own value.
+                if (!askClimate(viewed)) {
+                    iterator.remove();
+                    continue;
+                }
             }
             else {
                 viewed.carryTicksLeft = -1;
@@ -397,13 +440,13 @@ public final class IPTfcClientCompat {
             }
 
             if (rainReady && viewed.rainKnown) {
-                updateRain(viewed, false);
+                advance(viewed);
             }
         }
     }
 
     private static void forgetAll() {
         VIEWED.clear();
-        ownRainWorld = null;
+        ownRainLevel = null;
     }
 }

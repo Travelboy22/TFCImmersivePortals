@@ -19,13 +19,18 @@ import qouteall.imm_ptl.core.render.context_management.WorldRenderInfo;
  * <p>
  * Distant Horizons draws no far terrain inside a portal view, so it has no use for that copy.
  * It is left out. Found by the Porta Amicorum session.
+ * <p>
+ * Another mod may want exactly that copy: Porta Amicorum draws far terrain inside its gate
+ * views and lights it with the view's own light, which it takes in a hook at the head of the
+ * same method. Hooks at the same place run in the order they are put in, so this one is put in
+ * last (priority and order 2000 against the usual 1000) and such a mod sees the light first.
  */
 @Pseudo
-@Mixin(targets = IPDistantHorizonsCompat.RENDER_WRAPPER_CLASS, remap = false)
+@Mixin(targets = IPDistantHorizonsCompat.RENDER_WRAPPER_CLASS, remap = false, priority = 2000)
 public class MixinDistantHorizonsRenderWrapper {
     @Inject(
         method = "updateLightmap(Lcom/mojang/blaze3d/platform/NativeImage;)V",
-        at = @At("HEAD"), cancellable = true, require = 0, remap = false
+        at = @At("HEAD"), cancellable = true, require = 0, remap = false, order = 2000
     )
     private void ip_keepPlayerWorldLight(NativeImage lightPixels, CallbackInfo ci) {
         if (WorldRenderInfo.isRendering()) {

@@ -5,6 +5,42 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
+## 6.0.7-tfc.5
+Getting along with Porta Amicorum, a mod that builds on this one and shows a friend's world, from
+another server, through a gate. Nothing changes for portals between the worlds of one server.
+- Light of far terrain: the hook that tfc.4 put on Distant Horizons' light copy sat at the same
+  place as one of Porta Amicorum's, which takes the light of a gate view for the far terrain it
+  draws inside that view. Two hooks at the same place run in the order they are put in. This
+  mod's was put in first and throws the copy away, so the other never saw it. Seen in Porta
+  Amicorum's two-game test with tfc.4: the line "Distant Horizons keeps the light of the player's
+  world while a portal view is drawn" was written in both games, which can only happen when this
+  mod's hook runs first. `MixinDistantHorizonsRenderWrapper` is now put in last (mixin priority
+  2000 and injector order 2000 against the usual 1000), so a hook of another mod sees the light
+  before this one drops it.
+- Rain behind a portal: tfc.4 asked "does it rain there" in the client tick. The answer depends
+  on TerraFirmaCraft's calendar, and Porta Amicorum puts the friend's calendar in place only for
+  as long as the gate view is drawn. In the same test the first answer was taken 9 seconds before
+  the friend's calendar had arrived, and every later one with the player's own calendar.
+  `IPTfcClientCompat` now asks while the view is drawn, once per client tick, and the tick only
+  moves the kept value towards the last answer. For the worlds of one server, which share one
+  calendar, this gives the same values as before.
+- The kept rain values are filed under the world object, no longer under its dimension key. Porta
+  Amicorum gives a world another key when the player walks through a gate, and with the key the
+  rain shown in the view was lost at the step.
+
+Checked in the test clone, once with Porta Amicorum's jar loaded and once without:
+- The game's own transformed classes (Mixin's class export). With both mods, Porta Amicorum's hook
+  comes before this mod's in `MinecraftRenderWrapper_neoforge.updateLightmap`, and the "keeps the
+  light" line is not written. Without Porta Amicorum only this mod's hook is there and the line is
+  written at the first portal view.
+- Both mods hook the same `Player.blockPosition()` call in TerraFirmaCraft's
+  `ClientSolarCalculatorBridge.getDayTime`, Porta Amicorum with a redirect and this mod with a
+  wrapper. In the transformed class the wrapper calls the redirect, so both are in effect.
+- Through the Nether portal, in both runs: rain and night show in the overworld view, the Nether
+  view shows none, and the first frame after stepping into the rainy overworld has full rain.
+- Not checked here: a gate view of another server's world, which needs two games. That is Porta
+  Amicorum's own test.
+
 ## 6.0.7-tfc.4
 Wrong pictures behind a portal:
 - Day and night: TerraFirmaCraft works the time of day out by the sun, and the hours of the sun
