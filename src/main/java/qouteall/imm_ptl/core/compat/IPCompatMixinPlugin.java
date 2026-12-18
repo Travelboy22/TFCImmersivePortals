@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): AsyncParticles, More Darkness, TFC Volcanoes, TerraFirmaCraft, Distant Horizons and Immersive Optimization mixins.
 package qouteall.imm_ptl.core.compat;
 
 import net.neoforged.fml.loading.LoadingModList;
@@ -24,6 +25,36 @@ public class IPCompatMixinPlugin implements IMixinConfigPlugin {
 
 
         LoadingModList modList = LoadingModList.get();
+        // TFC Immersive Portals: this fork's own AsyncParticles support
+        if (mixinClassName.contains("AsyncParticles")) {
+            return modList.getModFileById(IPAsyncParticlesCompat.MOD_ID) != null;
+        }
+        
+        // TFC Immersive Portals: More Darkness's dark sight pass must not run in portal views
+        if (mixinClassName.contains("MoreDarkness")) {
+            return modList.getModFileById(IPMoreDarknessCompat.MOD_ID) != null;
+        }
+        
+        // TFC Immersive Portals: TFC Volcanoes searches all resource packs while drawing
+        if (mixinClassName.contains("TfcVolcanoes")) {
+            return modList.getModFileById(IPTfcVolcanoesCompat.MOD_ID) != null;
+        }
+        
+        // TFC Immersive Portals: TerraFirmaCraft colours plants from the climate of one world
+        if (mixinClassName.contains("MixinTfc")) {
+            return modList.getModFileById(IPTfcCompat.MOD_ID) != null;
+        }
+        
+        // TFC Immersive Portals: Immersive Optimization slows everything behind a portal
+        if (mixinClassName.contains("ImmersiveOptimization")) {
+            return modList.getModFileById(IPImmersiveOptimizationCompat.MOD_ID) != null;
+        }
+        
+        // TFC Immersive Portals: Distant Horizons' hook check trips on one long frame
+        if (mixinClassName.contains("DistantHorizons")) {
+            return modList.getModFileById(IPDistantHorizonsCompat.DH_MOD_ID) != null;
+        }
+        
         if (mixinClassName.contains("IrisSodium")) {
             boolean sodiumLoaded = modList.getModFileById("embeddium") != null || modList.getModFileById("sodium") != null;
             boolean irisLoaded = modList.getModFileById("iris") != null;

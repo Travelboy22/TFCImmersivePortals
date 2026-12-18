@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): other mods' chunk data is addressed to the chunk's world.
 package qouteall.imm_ptl.core.chunk_loading;
 
 import com.mojang.logging.LogUtils;
@@ -260,7 +261,12 @@ public class ImmPtlChunkTracking {
 
                     if (shouldRemove) {
                         if (record.isLoadedToPlayer) {
-                            EventHooks.fireChunkUnWatch(player, new ChunkPos(record.chunkPos), player.getServer().getLevel(record.dimension));
+                            // TFC Immersive Portals: what mods send from this event is addressed
+                            // to the chunk's world, like the forget packet below
+                            PacketRedirection.withForceRedirect(
+                                    player.getServer().getLevel(record.dimension),
+                                    () -> EventHooks.fireChunkUnWatch(player, new ChunkPos(record.chunkPos), player.getServer().getLevel(record.dimension))
+                            );
                             player.connection.send(
                                     PacketRedirection.createRedirectedMessage(
                                             player.getServer(),

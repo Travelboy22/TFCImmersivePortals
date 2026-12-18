@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): own mod id.
 package qouteall.imm_ptl.peripheral.platform_specific;
 
 import net.minecraft.core.registries.BuiltInRegistries;

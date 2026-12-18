@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): test aid that logs entities added to other worlds.
 package qouteall.imm_ptl.core.mixin.client.sync;
 
 import net.minecraft.client.Minecraft;
@@ -28,6 +29,7 @@ import qouteall.imm_ptl.core.ClientWorldLoader;
 import qouteall.imm_ptl.core.IPGlobal;
 import qouteall.imm_ptl.core.ducks.IEClientPlayNetworkHandler;
 import qouteall.imm_ptl.core.ducks.IEPlayerPositionLookS2CPacket;
+import qouteall.imm_ptl.core.miscellaneous.TestAids;
 import qouteall.imm_ptl.core.network.ImmPtlNetworkConfig;
 import qouteall.imm_ptl.core.teleportation.ClientTeleportationManager;
 import qouteall.q_misc_util.Helper;
@@ -228,6 +230,26 @@ public abstract class MixinClientPacketListener implements IEClientPlayNetworkHa
             LOGGER.warn("[ImmPtl] Entity already exists and has passengers when accepting add-entity packet. Ignoring. {} {}", existingEntity, packet);
             ci.cancel();
         }
+    }
+    
+    // TFC Immersive Portals: test aid, see TestAids
+    @Inject(method = "handleAddEntity", at = @At("RETURN"))
+    private void ip_noteRemoteEntity(ClientboundAddEntityPacket packet, CallbackInfo ci) {
+        if (!TestAids.ENABLED) {
+            return;
+        }
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || level == null || level == player.level()) {
+            return;
+        }
+        Entity entity = level.getEntity(packet.getId());
+        TestAids.LOGGER.info(
+            "Remote entity add: {} id {} at {} {} {} in {}: {}",
+            net.minecraft.world.entity.EntityType.getKey(packet.getType()), packet.getId(),
+            Math.round(packet.getX()), Math.round(packet.getY()), Math.round(packet.getZ()),
+            level.dimension().location(),
+            entity != null ? "there after the add" : "NOT there after the add"
+        );
     }
     
 //    // It uses `this.level` which is not correct when switched (the lambda captures this)

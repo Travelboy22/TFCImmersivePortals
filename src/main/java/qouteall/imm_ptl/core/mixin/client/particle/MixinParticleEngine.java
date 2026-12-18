@@ -1,3 +1,5 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): the "skip particles in portal views"
+// check now reaches the render method that NeoForge calls, and always skips with AsyncParticles.
 package qouteall.imm_ptl.core.mixin.client.particle;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
@@ -7,12 +9,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.renderer.LightTexture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import qouteall.imm_ptl.core.compat.IPAsyncParticlesCompat;
 import qouteall.imm_ptl.core.ducks.IEParticleManager;
 import qouteall.imm_ptl.core.render.context_management.PortalRendering;
 import qouteall.imm_ptl.core.render.context_management.RenderStates;
@@ -24,16 +26,22 @@ public class MixinParticleEngine implements IEParticleManager {
     protected ClientLevel level;
     
     // skip particle rendering for far portals
+    // TFC Immersive Portals: upstream's handler took (LightTexture, Camera, float). NeoForge's
+    // LevelRenderer calls render(LightTexture, Camera, float, Frustum, Predicate), which that handler
+    // did not fit, so Mixin left it out and the check never ran. A handler with only CallbackInfo
+    // fits both render methods.
+    // With AsyncParticles no particles are drawn in portal views at all. Its GPU particles are
+    // worked out once per frame for one camera. A portal view asking first would place the normal
+    // view's particles for the portal's camera. AsyncParticles cancels the same way when it finds
+    // Immersive Portals, but it does not know this fork's mod ids.
     @Inject(
         method = "render",
         at = @At("HEAD"),
         cancellable = true
     )
-    private void onBeginRenderParticles(
-        LightTexture lightTexture, Camera camera, float f, CallbackInfo ci
-    ) {
+    private void onBeginRenderParticles(CallbackInfo ci) {
         if (PortalRendering.isRendering()) {
-            if (RenderStates.getRenderedPortalNum() > 4) {
+            if (IPAsyncParticlesCompat.LOADED || RenderStates.getRenderedPortalNum() > 4) {
                 ci.cancel();
             }
         }

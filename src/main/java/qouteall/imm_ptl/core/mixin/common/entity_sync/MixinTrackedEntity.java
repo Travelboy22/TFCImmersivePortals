@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): test aid that logs entity tracking across worlds.
 package qouteall.imm_ptl.core.mixin.common.entity_sync;
 
 import net.minecraft.core.SectionPos;
@@ -19,6 +20,7 @@ import qouteall.imm_ptl.core.ducks.IEChunkMap;
 import qouteall.imm_ptl.core.ducks.IEEntityTrackerEntry;
 import qouteall.imm_ptl.core.ducks.IETrackedEntity;
 import qouteall.imm_ptl.core.miscellaneous.IPVanillaCopy;
+import qouteall.imm_ptl.core.miscellaneous.TestAids;
 import qouteall.imm_ptl.core.network.PacketRedirection;
 
 import java.util.List;
@@ -137,6 +139,7 @@ public abstract class MixinTrackedEntity implements IETrackedEntity {
             ServerPlayer player = connection.getPlayer();
             boolean shouldRemove = !watches(entity, watchRecMap, effectiveRange, player);
             if (shouldRemove) {
+                ip_noteRemoteTracking("ends", player);
                 PacketRedirection.withForceRedirect(
                     ((ServerLevel) entity.level()),
                     () -> {
@@ -154,6 +157,7 @@ public abstract class MixinTrackedEntity implements IETrackedEntity {
                 
                 if (recWatches(entity, effectiveRange, rec, player)) {
                     if (seenBy.add(player.connection)) {
+                        ip_noteRemoteTracking("starts", player);
                         PacketRedirection.withForceRedirect(
                             ((ServerLevel) entity.level()),
                             () -> {
@@ -163,6 +167,19 @@ public abstract class MixinTrackedEntity implements IETrackedEntity {
                     }
                 }
             }
+        }
+    }
+    
+    // TFC Immersive Portals: test aid, see TestAids
+    @Unique
+    private void ip_noteRemoteTracking(String what, ServerPlayer player) {
+        if (TestAids.ENABLED && player.level() != entity.level()) {
+            TestAids.LOGGER.info(
+                "Remote tracking {}: {} id {} at {} in {}, for {} in {}",
+                what, net.minecraft.world.entity.EntityType.getKey(entity.getType()), entity.getId(),
+                entity.blockPosition().toShortString(), entity.level().dimension().location(),
+                player.getGameProfile().getName(), player.level().dimension().location()
+            );
         }
     }
     

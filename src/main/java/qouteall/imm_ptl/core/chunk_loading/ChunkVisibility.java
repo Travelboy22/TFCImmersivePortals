@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): notes where players stand as seen through portals.
 package qouteall.imm_ptl.core.chunk_loading;
 
 import net.minecraft.core.BlockPos;
@@ -8,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import qouteall.imm_ptl.core.IPGlobal;
 import qouteall.imm_ptl.core.McHelper;
+import qouteall.imm_ptl.core.compat.IPImmersiveOptimizationCompat;
 import qouteall.imm_ptl.core.portal.Portal;
 import qouteall.imm_ptl.core.portal.global_portals.GlobalPortalStorage;
 import qouteall.q_misc_util.my_util.LimitedLogger;
@@ -197,6 +199,11 @@ public class ChunkVisibility {
             visiblePortalRangeChunks, 256
         );
         
+        // TFC Immersive Portals: where this player stands as seen through each portal,
+        // for Immersive Optimization
+        List<IPImmersiveOptimizationCompat.Viewpoint> viewpoints =
+            IPImmersiveOptimizationCompat.newViewpointList();
+        
         for (Portal portal : nearbyPortals) {
             Level destinationWorld = portal.getDestinationWorld();
     
@@ -205,6 +212,10 @@ public class ChunkVisibility {
             }
     
             Vec3 transformedPlayerPos = portal.transformPoint(player.position());
+            
+            IPImmersiveOptimizationCompat.addViewpoint(
+                viewpoints, portal.getDestDim(), transformedPlayerPos
+            );
             
             func.accept(getGeneralDirectPortalLoader(player, portal));
     
@@ -220,9 +231,18 @@ public class ChunkVisibility {
                     func.accept(getGeneralPortalIndirectLoader(
                         player, transformedPlayerPos, innerPortal
                     ));
+                    
+                    if (innerPortal.getDestinationWorld() != null) {
+                        IPImmersiveOptimizationCompat.addViewpoint(
+                            viewpoints, innerPortal.getDestDim(),
+                            innerPortal.transformPoint(transformedPlayerPos)
+                        );
+                    }
                 }
             }
         }
+        
+        IPImmersiveOptimizationCompat.setViewpoints(player, viewpoints);
     }
     
     public static boolean isShrinkLoading() {

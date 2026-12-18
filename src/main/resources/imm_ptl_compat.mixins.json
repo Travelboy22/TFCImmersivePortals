@@ -4,7 +4,11 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "qouteall.imm_ptl.core.compat.IPCompatMixinPlugin",
   "mixins": [
+    "asyncparticles.MixinAsyncParticlesConfigHelper",
+    "asyncparticles.MixinAsyncParticlesParticleRenderer",
+    "distanthorizons.MixinDistantHorizonsPortalAccessor",
     "flywheel.MixinFlywheelCrumblingRenderer",
+    "immersiveoptimization.MixinImmersiveOptimizationTickScheduler",
     "flywheel.MixinFlywheelProgramCompiler",
     "flywheel.MixinFlywheelQuadConverter",
     "iris.MixinIrisClearPass",
@@ -14,7 +18,10 @@
     "iris.MixinIrisShadowRenderTargets",
     "iris.MixinIrisSodiumShader",
     "iris.MixinIrisTransformPatcher",
+    "moredarkness.MixinMoreDarknessPerceptionEffects",
+    "sodium.IESodiumLevelSlice",
     "sodium.IESodiumWorldRenderer",
+    "sodium.MixinSodiumChunkJobTyped",
     "sodium.MixinSodiumDefaultShaderInterface",
     "sodium.MixinSodiumFlawlessFrames",
     "sodium.MixinSodiumOcclusionCuller",
@@ -22,7 +29,10 @@
     "sodium.MixinSodiumRenderSectionManager",
     "sodium.MixinSodiumShaderLoader",
     "sodium.MixinSodiumViewport",
-    "sodium.MixinSodiumWorldRenderer"
+    "sodium.MixinSodiumWorldRenderer",
+    "tfc.MixinTfcClientHelpers",
+    "tfc.MixinTfcClimateRenderCache",
+    "tfcvolcanoes.MixinTfcVolcanoesClientHelpers"
   ],
   "injectors": {
     "defaultRequire": 1

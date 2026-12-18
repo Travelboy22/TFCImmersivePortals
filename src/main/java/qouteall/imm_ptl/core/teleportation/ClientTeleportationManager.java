@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): tells the crossing recorder (a test aid) about each crossing.
 package qouteall.imm_ptl.core.teleportation;
 
 import com.mojang.logging.LogUtils;
@@ -417,6 +418,9 @@ public class ClientTeleportationManager {
         isTeleportingFrame = true;
         
         MyGameRenderer.vanillaTerrainSetupOverride = 1;
+        
+        // TFC Immersive Portals: test aid, off unless asked for with a system property
+        qouteall.imm_ptl.core.render.CrossingRecorder.onPlayerTeleported();
     }
     
     

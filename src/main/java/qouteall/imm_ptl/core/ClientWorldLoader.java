@@ -54,7 +54,7 @@ public class ClientWorldLoader {
     
     // TFC Immersive Portals: see tickRemoteWorldRandomTicksClient
     private static final boolean ip_asyncParticlesLoaded =
-        net.neoforged.fml.ModList.get().isLoaded("asyncparticles");
+        qouteall.imm_ptl.core.compat.IPAsyncParticlesCompat.LOADED;
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientWorldLoader.class);
     
     private static final CountDownInt LOG_LIMIT = new CountDownInt(20);

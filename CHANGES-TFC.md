@@ -5,11 +5,104 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
-## 6.0.7-tfc.3 (in progress)
+## 6.0.7-tfc.3
+Crashes and wrong pictures:
 - Crash fix with AsyncParticles: near a portal, `ClientWorldLoader.tickRemoteWorldRandomTicksClient`
   ticked the whole ParticleEngine a second time for the other world. That raced with AsyncParticles'
   worker threads and crashed with "particle is null" in AsyncTickBehavior.shouldRemove. When
   AsyncParticles is loaded the extra tick is skipped; AsyncParticles already ticks every particle.
+- Black world around a portal in the dark (night, caves, the Nether): More Darkness runs a
+  full-screen "dark sight" pass at the end of `GameRenderer.renderLevel`. This mod calls that
+  method again for every portal view, so the pass ran in the middle of the frame, cleared the
+  screen and put the picture back only inside the portal. `MixinMoreDarknessPerceptionEffects`
+  skips the pass inside portal views; More Darkness still runs it once per frame. `MixinPostChain`
+  is the general guard for the same mistake in any mod: a post effect that writes to the screen
+  target is skipped while a portal view is drawn.
+- Wrong plant colours behind a portal (olive or white leaves that stayed wrong after walking
+  through): TerraFirmaCraft keeps its climate per world on the client and was written for a client
+  that holds one world. Three fixes, see `IPTfcCompat`:
+  - the server now sends a world's climate model to every player who gets to see that world, not
+    only to players standing in it;
+  - chunk packets, and NeoForge's chunk watch and unwatch events, now run while packets are
+    addressed to the chunk's world (`PlayerChunkLoading`, `ImmPtlChunkTracking`), so data that
+    mods send from those events reaches the right world on the client. This helps every mod that
+    sends per-chunk data, not only TerraFirmaCraft;
+  - while a chunk is built, TerraFirmaCraft's "the client's world" answers with the world the chunk
+    is in (`ChunkBuildLevel`, `MixinSodiumChunkJobTyped`, `MixinTfcClientHelpers`,
+    `MixinTfcClimateRenderCache`).
+- Modded entities missing behind a portal: NeoForge handles two of its own packets in the world
+  the player stands in: the extra spawn data of entities with `IEntityWithComplexSpawn`, and synced
+  data attachments. For another world that lookup found nothing and the data was dropped silently.
+  `MixinNeoForgeClientPayloadHandler` makes both use the world the packet is for. If a mod's
+  spawn data cannot be read for an entity of another world, that is logged and the player stays
+  connected (NeoForge would disconnect them). Seen in the pack with a Create train carriage: it
+  was missing when the game was started in the Nether and the player walked back to the overworld.
+
+Stalls:
+- Walking through a portal froze the picture for 150 to 370 ms. TFC Volcanoes searched the ore
+  texture folder of every resource pack and mod each time a mineral sheet face was first drawn.
+  `MixinTfcVolcanoesClientHelpers` reads the folder once and answers later searches from memory
+  (emptied on resource reload). Measured after the fix: slowest frame 48 ms.
+
+Working with the pack's other mods:
+- Other mods look for Immersive Portals by its original mod ids, so the new ids of tfc.1 had switched
+  their Immersive Portals support off. The ids stay; the fork now does the work itself:
+  - Distant Horizons: `IPDistantHorizonsCompat` puts this fork's id into Distant Horizons' list of
+    Immersive Portals ids before it reads the list. Distant Horizons then stops drawing far terrain
+    inside portal views, keeps the vanilla fog there, and takes the player's position and world from
+    the start of the frame.
+  - AsyncParticles: no particles are drawn inside portal views (`MixinParticleEngine`), its GPU
+    particles are limited to the player's world (`MixinAsyncParticlesParticleRenderer`), and its
+    block animation ticks stay on the main thread (`MixinAsyncParticlesConfigHelper`). These are
+    the same three things AsyncParticles does when it finds Immersive Portals.
+- Distant Horizons' chat warning "Immersive Portals Mixin Fail" was a false alarm. Distant Horizons
+  checks that its hook into `RenderStates.updatePreRenderInfo` ran in the last 5 seconds. The hook
+  runs at the start of every frame and the check later in the same frame, so one frame longer than
+  5 seconds (a shader pack being compiled) raised the warning. `MixinDistantHorizonsPortalAccessor`
+  keeps the warning for a hook that has never run.
+- Immersive Optimization made everything behind a portal move in slow motion. It ticks an entity
+  less often the farther it is from the nearest player of its own world, and a world without
+  players gets the slowest rate for everything: one tick in twenty. Measured in the pack: an item
+  behind the portal aged 19 ticks while one next to the player aged 375. Falling blocks hung in
+  the air and animals crawled. `IPImmersiveOptimizationCompat` keeps, for every player, the place
+  their position maps to through each portal they can see through, and
+  `MixinImmersiveOptimizationTickScheduler` lets Immersive Optimization count those places as
+  players when it measures the distance. Its own rules then apply unchanged. Measured after the
+  fix: 337 ticks against 335.
+- Immersive Optimization's "is it on screen" test (singleplayer only) kept the first world renderer
+  it saw. This mod has one world renderer per world, so after the first portal crossing the test
+  asked the world the player had left and everything in the new world counted as off screen.
+  `IPImmersiveOptimizationClientCompat` gives it an answer that follows the player: the view of
+  the player's own world as set up at the start of the frame. Entities of other worlds count as
+  on screen.
+- The same test ran on Immersive Optimization's own thread while the render thread was still
+  setting a view up, and now and then hit a frustum without a portal culler: a
+  NullPointerException in its log every few minutes. `MixinFrustum` treats such a frustum as
+  "cannot tell", which is what the vanilla test then decides.
+- A player who walks through a portal now raises NeoForge's `PlayerChangedDimensionEvent`
+  (`O_O.onPlayerTravelOnServer`). The NeoForge port had left this empty, so other mods never
+  learned that the player had changed worlds. Packets that listeners send are addressed to the
+  new world.
+- BadOptimizations: `neoforge.mods.toml` marks `enable_lightmap_caching` and
+  `enable_sky_color_caching` as incompatible. Both caches share one "did this tick change" flag
+  between all worlds, so the world behind a portal never got its light texture or sky colour
+  updated.
+- Sodium: the normal view keeps Sodium's own cave culling (`MixinSodiumOcclusionCuller`). Upstream
+  used its portal rule for every view, and that rule answers "off" when no portal is being drawn,
+  so cave culling was off everywhere while the mod was installed.
+- `MixinParticleEngine`: upstream's "skip particles when more than 4 portals are drawn" check did
+  not fit the render method NeoForge calls and never ran. It fits both render methods now.
+
+Test aids. All are off unless the game is started with `-Dtfcip.crossingRecorder=<folder>`:
+- `CrossingRecorder` saves small pictures and timings of the frames around each portal crossing,
+  and what the render thread was doing in the slow ones.
+- `SlowTickRecorder` writes where the server thread spent its time whenever one server tick takes
+  a quarter of a second or longer. In the pack it showed that the long server stalls come from
+  other mods (Xaero's World Map saving chunks on the server thread, TFC Volcanoes on chunk load),
+  not from this one.
+- Log lines for entities that a player starts or stops tracking in another world
+  (`MixinTrackedEntity`) and for entities added to another world on the client
+  (`MixinClientPacketListener`).
 
 ## 6.0.7-tfc.2
 - The first-start screen's icon showed as a magenta/black square (upstream bug: it loads
@@ -20,8 +113,8 @@ problems with this fork to Travelboy22, not to the Immersive Portals team.
 - New mod ids so it can't be mistaken for upstream: `tfcimmersiveportals`, `tfcimmersiveportals_util`,
   `tfcimmersiveportals_extras` (upstream: `immersive_portals_core`, `q_misc_util`, `imm_ptl`).
   Display name "TFC Immersive Portals". Java packages (`qouteall.*`) and the `immersive_portals`
-  registry/asset namespace are unchanged, because Distant Horizons finds Immersive Portals by its
-  class names and turns off the features that clash with it.
+  registry/asset namespace are unchanged. (Corrected in tfc.3: other mods find Immersive Portals by
+  its mod ids, not by its class names. See tfc.3 for what that broke and how it is handled.)
 - Sodium 0.8.13 port:
   - `MixinSodiumOcclusionCuller`: `OcclusionCuller.Visitor` became `RenderSectionVisitor` (this was the
     world-load crash). `processQueue` now also reads the camera section, so it gets the portal's start
@@ -41,6 +134,22 @@ Files changed by this fork start with a "Modified by Travelboy22" comment.
 - AsyncParticles cancels `MixinParticleEngine.onTickParticle` on purpose (it ticks particles itself).
 - "Shader particle could not find uniform named iportal_ClippingEquation": a mod in the pack replaces the
   vanilla particle shader, so particles are not clipped at the portal plane. Cosmetic.
-- Distant Horizons 3.4.1 turns some of its own features off while Immersive Portals is loaded (by design).
-- Upstream's mod info checker still shows its compatibility chat warnings (Create, Entity Culling,
-  Simple Voice Chat, Vivecraft) once per world join.
+- Distant Horizons 3.4.1 draws no far terrain inside portal views (its own Immersive Portals support,
+  by design).
+- With AsyncParticles, no particles are drawn inside portal views (AsyncParticles' own design for
+  Immersive Portals).
+- With a shader pack on, upstream switches to its compatibility renderer: portals seen through
+  other portals are not drawn.
+- Vivecraft also looks for the id `immersive_portals`. Not handled; it only matters in VR.
+- Upstream's mod info checker still shows its compatibility chat warnings (Iris, "many mods", Create,
+  Entity Culling, Simple Voice Chat, Vivecraft) once per world join.
+- With a shader pack on, the first look at a portal shows an empty panel for about 3 seconds:
+  upstream creates the other world's renderer and shader pipeline at that moment.
+- Immersive Optimization's block entity option (`enableBlockEntities`, off in the pack) is not
+  covered: with it on, machines behind a portal would tick slowly.
+- Upstream's first-start screen ("Welcome using Immersive Portals mod!") still shows once per
+  install until "I know" is clicked (`initialScreenShown` in `config/immersive_portals.json`).
+- A few mods in the pack handle their own client packets in the world the player stands in, like
+  NeoForge did: Astikor Carts (cart pulling links), Sophisticated Core (Create mounted storage),
+  Caupona (block data), Data Anchor, Farmer's Delight (rich soil particles). For things in a world
+  seen through a portal these updates are dropped until the thing is sent again. Not handled.

@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): own mod id, TerraFirmaCraft climate support.
 package qouteall.imm_ptl.core.platform_specific;
 
 import net.minecraft.core.Registry;
@@ -43,6 +44,15 @@ public class IPModEntry {
     public void onInitialize(IEventBus eventBus) {
         IPModMain.init(eventBus);
         RequiemCompat.init();
+        
+        // TFC Immersive Portals: TerraFirmaCraft keeps its climate per world
+        qouteall.imm_ptl.core.compat.IPTfcCompat.init();
+        
+        // TFC Immersive Portals: Immersive Optimization slows everything behind a portal
+        qouteall.imm_ptl.core.compat.IPImmersiveOptimizationCompat.init();
+        
+        // TFC Immersive Portals: test aid, off unless asked for on the command line
+        qouteall.imm_ptl.core.miscellaneous.SlowTickRecorder.init();
 
 // @Nick1st Neo moved
 //        IPModMain.registerEntityTypes(

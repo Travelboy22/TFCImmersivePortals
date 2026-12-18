@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): gives Immersive Optimization the view of the player's own world.
 package qouteall.imm_ptl.core.mixin.client.render;
 
 import com.llamalad7.mixinextras.sugar.Local;
@@ -44,6 +45,8 @@ import qouteall.imm_ptl.core.CHelper;
 import qouteall.imm_ptl.core.ClientWorldLoader;
 import qouteall.imm_ptl.core.IPCGlobal;
 import qouteall.imm_ptl.core.IPGlobal;
+import qouteall.imm_ptl.core.compat.IPImmersiveOptimizationClientCompat;
+import qouteall.imm_ptl.core.compat.IPImmersiveOptimizationCompat;
 import qouteall.imm_ptl.core.compat.iris_compatibility.IrisInterface;
 import qouteall.imm_ptl.core.compat.sodium_compatibility.SodiumInterface;
 import qouteall.imm_ptl.core.ducks.IEWorldRenderer;
@@ -421,6 +424,23 @@ public abstract class MixinLevelRenderer implements IEWorldRenderer {
         if (PortalRendering.isRendering()) {
             FrontClipping.disableClipping();
             RenderStates.isRenderingPortalWeather = false;
+        }
+    }
+    
+    // TFC Immersive Portals: Immersive Optimization asks whether an entity is on screen.
+    // It gets the view of the player's own world, never a portal view or a shadow pass.
+    @Inject(
+        method = "prepareCullFrustum",
+        at = @At("RETURN")
+    )
+    private void ip_onCullFrustumPrepared(
+        Vec3 cameraPosition, Matrix4f frustumMatrix, Matrix4f projectionMatrix, CallbackInfo ci
+    ) {
+        if (IPImmersiveOptimizationCompat.LOADED
+            && !WorldRenderInfo.isRendering()
+            && !IrisInterface.invoker.isRenderingShadowMap()
+        ) {
+            IPImmersiveOptimizationClientCompat.onMainViewFrustum(cullingFrustum);
         }
     }
     

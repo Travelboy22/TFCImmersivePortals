@@ -1,5 +1,6 @@
 // Modified by Travelboy22 for TFC Immersive Portals (2026): ported to Sodium 0.8.13
 // (OcclusionCuller.Visitor became RenderSectionVisitor; processQueue now reads the camera section too).
+// The normal view (no portal being drawn) keeps Sodium's own cave culling choice.
 package qouteall.imm_ptl.core.compat.mixin.sodium;
 
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
@@ -50,7 +51,12 @@ public abstract class MixinSodiumOcclusionCuller {
         boolean originalValue,
         RenderSectionVisitor visitor, Viewport viewport, float searchDistance, boolean useOcclusionCulling, int frame
     ) {
-        boolean doUseOcclusionCulling = PortalRendering.shouldEnableSodiumCaveCulling();
+        // TFC Immersive Portals: upstream used shouldEnableSodiumCaveCulling() here for every view.
+        // It answers false when no portal is being drawn, which turned Sodium's cave culling off
+        // for the normal view everywhere. Only portal views get the portal rule now.
+        boolean doUseOcclusionCulling = PortalRendering.isRendering()
+            ? PortalRendering.shouldEnableSodiumCaveCulling()
+            : originalValue;
         
         ip_modifiedStartPoint = null;
         ip_staticModifiedStartPoint = null;

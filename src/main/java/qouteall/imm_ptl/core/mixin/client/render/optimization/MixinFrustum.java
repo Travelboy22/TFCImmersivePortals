@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): no error for a frustum without a portal culler.
 package qouteall.imm_ptl.core.mixin.client.render.optimization;
 
 import net.minecraft.client.renderer.culling.Frustum;
@@ -82,6 +83,12 @@ public class MixinFrustum implements IEFrustum {
         double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
         CallbackInfoReturnable<Boolean> cir
     ) {
+        // TFC Immersive Portals: a frustum that was set up during Iris' shadow pass, or that
+        // another mod's thread reads while it is still being set up, has no portal culler.
+        if (portal_frustumCuller == null) {
+            return;
+        }
+        
         if (ip_canDetermineInvisibleWithCamCoord(
             (float) (minX - portal_camX),
             (float) (minY - portal_camY),
@@ -109,7 +116,11 @@ public class MixinFrustum implements IEFrustum {
     public boolean ip_canDetermineInvisibleWithCamCoord(
         float minX, float minY, float minZ, float maxX, float maxY, float maxZ
     ) {
-        return portal_frustumCuller.canDetermineInvisibleWithCameraCoord(
+        FrustumCuller culler = portal_frustumCuller;
+        if (culler == null) {
+            return false;
+        }
+        return culler.canDetermineInvisibleWithCameraCoord(
             minX, minY, minZ, maxX, maxY, maxZ
         );
     }

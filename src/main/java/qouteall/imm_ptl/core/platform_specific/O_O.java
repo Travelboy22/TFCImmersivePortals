@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): walking through a portal to another dimension fires the dimension change event.
 package qouteall.imm_ptl.core.platform_specific;
 
 import net.minecraft.SharedConstants;
@@ -54,6 +55,17 @@ public class O_O {
         ServerLevel fromWorld, ServerLevel toWorld
     ) {
         RequiemCompat.onPlayerTeleportedServer(player);
+        
+        // TFC Immersive Portals: tell other mods that the player changed dimension, as the
+        // game does for every other way of changing dimension. TerraFirmaCraft sends the new
+        // world's climate from this event, and Cold Sweat, map mods and others resend their
+        // data. What they send is addressed to the new world.
+        qouteall.imm_ptl.core.network.PacketRedirection.withForceRedirect(
+            toWorld,
+            () -> net.neoforged.neoforge.event.EventHooks.firePlayerChangedDimensionEvent(
+                player, fromWorld.dimension(), toWorld.dimension()
+            )
+        );
     }
     
     public static Path getGameDir() {

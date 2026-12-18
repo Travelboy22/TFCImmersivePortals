@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): other mods' chunk data is addressed to the chunk's world.
 package qouteall.imm_ptl.core.chunk_loading;
 
 import com.mojang.logging.LogUtils;
@@ -196,6 +197,11 @@ public class PlayerChunkLoading {
         PacketRedirection.withForceRedirect(
             serverLevel,
             () -> {
+                // TFC Immersive Portals: the client needs the world's climate before its chunks
+                qouteall.imm_ptl.core.compat.IPTfcCompat.beforeChunkSent(
+                    serverGamePacketListenerImpl.getPlayer(), serverLevel
+                );
+                
                 serverGamePacketListenerImpl.send(
                     new ClientboundLevelChunkWithLightPacket(
                         levelChunk, serverLevel.getLightEngine(), null, null
@@ -203,9 +209,14 @@ public class PlayerChunkLoading {
                 );
                 
 //                onSendPacket(serverGamePacketListenerImpl, levelChunk);
+                
+                // TFC Immersive Portals: this event used to be fired after the block above.
+                // Mods send their own data for the chunk from it (TerraFirmaCraft sends the
+                // chunk's climate). Fired here, that data is addressed to the chunk's world
+                // too. Before, the client took it for the world the player stands in.
+                EventHooks.fireChunkSent(serverGamePacketListenerImpl.getPlayer(), levelChunk, serverLevel);
             }
         );
-        EventHooks.fireChunkSent(serverGamePacketListenerImpl.getPlayer(), levelChunk, serverLevel);
     }
     
 //    /**

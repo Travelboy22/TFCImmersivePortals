@@ -87,6 +87,14 @@ config="imm_ptl_peripheral.mixins.json"
 [[mixins]]
 config="q_misc_util.mixins.json"
 
+# TFC Immersive Portals: BadOptimizations keeps one shared "did this tick change" flag for all
+# light textures and one for all sky colours. This mod has a light texture and a sky per loaded
+# dimension, so only the first one asked each tick was ever updated: the world behind a portal
+# stayed at full brightness and its sky colour stayed black. BadOptimizations reads this table
+# and turns those two caches off while this mod is installed.
+["badoptimizations:incompatibilities"]
+options = ["enable_lightmap_caching", "enable_sky_color_caching"]
+
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
 [[dependencies.tfcimmersiveportals]] #optional
 # the modid of the dependency
