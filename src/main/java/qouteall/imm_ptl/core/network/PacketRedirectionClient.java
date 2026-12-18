@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): no handling of a redirected packet after its connection closed.
 package qouteall.imm_ptl.core.network;
 
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,15 @@ public class PacketRedirectionClient {
     ) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.isSameThread()) {
+            // Vanilla makes this check when a queued packet gets its turn on the main thread
+            // (PacketUtils.ensureRunningOnSameThread). A redirected packet is queued by this
+            // method instead and is on the main thread by the time the packet's own handler
+            // looks, so without the check here a packet that was queued just before its
+            // connection closed was still handled, after the worlds had been cleaned up.
+            if (!handler.shouldHandleMessage(packet)) {
+                return;
+            }
+            
             ResourceKey<Level> dimension = DimensionIntId.getClientMap()
                 .fromIntegerId(dimensionIntId);
 

@@ -41,6 +41,9 @@ import java.util.WeakHashMap;
  * {@link qouteall.imm_ptl.core.compat.mixin.tfc.MixinTfcClimateRenderCache} answer with the
  * world the chunk is in.</li>
  * </ol>
+ * The time of day and the rain of a world seen through a portal are in
+ * {@link IPTfcClientCompat}.
+ * <p>
  * TerraFirmaCraft is reached by name only, so this mod still starts without it.
  */
 public final class IPTfcCompat {
@@ -50,6 +53,7 @@ public final class IPTfcCompat {
 
     public static final String CLIENT_HELPERS_CLASS = "net.dries007.tfc.client.ClientHelpers";
     public static final String CLIMATE_RENDER_CACHE_CLASS = "net.dries007.tfc.client.ClimateRenderCache";
+    public static final String SOLAR_BRIDGE_CLASS = "net.dries007.tfc.client.overworld.ClientSolarCalculatorBridge";
     private static final String CLIMATE_CLASS = "net.dries007.tfc.util.climate.Climate";
     private static final String CLIMATE_MODEL_CLASS = "net.dries007.tfc.util.climate.ClimateModel";
     private static final String UPDATE_CLIMATE_MODEL_PACKET_CLASS = "net.dries007.tfc.network.UpdateClimateModelPacket";

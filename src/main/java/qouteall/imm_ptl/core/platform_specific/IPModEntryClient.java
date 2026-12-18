@@ -1,4 +1,4 @@
-// Modified by Travelboy22 for TFC Immersive Portals (2026): AsyncParticles, Distant Horizons, More Darkness and TFC Volcanoes support, crossing recorder.
+// Modified by Travelboy22 for TFC Immersive Portals (2026): AsyncParticles, Distant Horizons, More Darkness, TerraFirmaCraft and TFC Volcanoes support, crossing recorder.
 package qouteall.imm_ptl.core.platform_specific;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -114,6 +114,7 @@ public class IPModEntryClient {
         qouteall.imm_ptl.core.compat.IPAsyncParticlesCompat.initClient();
         qouteall.imm_ptl.core.compat.IPMoreDarknessCompat.initClient();
         qouteall.imm_ptl.core.compat.IPTfcVolcanoesCompat.initClient(modEventBus);
+        qouteall.imm_ptl.core.compat.IPTfcClientCompat.initClient();
         
         qouteall.imm_ptl.core.render.CrossingRecorder.init();
     }

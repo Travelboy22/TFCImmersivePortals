@@ -5,6 +5,52 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
+## 6.0.7-tfc.4
+Wrong pictures behind a portal:
+- Day and night: TerraFirmaCraft works the time of day out by the sun, and the hours of the sun
+  depend on the latitude, which is the z coordinate of the place the player stands. For a world
+  seen through a portal it took the player's z in the player's own world. Nether coordinates are
+  an eighth of the overworld's, so from the Nether the overworld always got the sun of a place far
+  away. At the test portal (overworld z 14779, Nether z 1841) the view showed bright day at 18:00
+  while it was dusk on the other side, and the light jumped when the player stepped through.
+  `MixinTfcClientSolarCalculatorBridge` takes the place the view looks from instead.
+- Rain: TerraFirmaCraft keeps one rain value on the client, for the place the player stands, and
+  every world on the client is drawn with it. The overworld seen from the Nether never showed
+  rain, and after stepping into a rainy overworld the rain faded in over 5 seconds. The Nether
+  seen from a rainy overworld was drawn with the overworld's rain. `IPTfcClientCompat` keeps a
+  rain value for every world that is drawn through a portal, worked out by TerraFirmaCraft's own
+  rule for the place the view looks from, and `MixinTfcClimateRenderCache` answers with it while
+  that world is drawn or ticked. After a crossing the kept value carries on for up to 110 ticks,
+  until TerraFirmaCraft's own value has caught up. Measured at the crossing into a rainy
+  overworld: full rain from the first frame, where TerraFirmaCraft's own value starts at zero and
+  needs 100 ticks. At the crossing into the Nether: no rain from the first frame.
+- Light of far terrain: Distant Horizons copies the light texture each time any light texture is
+  brought up to date and files the copy under the player's world. This mod has one light texture
+  per world and brings another world's texture up to date while it draws that world's portal view,
+  so the player's world held the other world's light until the next frame started.
+  `MixinDistantHorizonsRenderWrapper` leaves the copy out while a portal view is drawn. Found by
+  the Porta Amicorum session.
+
+Leaving a world:
+- A packet for another world that was queued just before its connection closed was still handled
+  after the client's worlds had been cleaned up. `PacketRedirectionClient.handleRedirectedPacket`
+  now makes the check the game makes for every other packet (`shouldHandleMessage`) and drops it.
+
+Checked, no change needed:
+- The pale blue squares that show on screen in the rain, and for about 5 seconds after stepping
+  from a rainy overworld into the Nether, are Cold Sweat's "wet" droplets. They are drawn on the
+  screen, not in the world, and stay in place when the camera turns. `"Show Water Effect"` in
+  `config/coldsweat/client.toml` turns them off (0), keeps only the dripping particles (1) or only
+  the droplets (2).
+- The log line "Reset the client stable timer because the target time is too far behind" at a
+  crossing is upstream's and harmless.
+- The log line "Chunk loading failure" from `ImmPtlChunkTickets` is upstream's. It is written when
+  a chunk's loading state is asked for before the game has brought it up to date, which happens
+  after a slow server tick. The chunk still loads.
+- Upstream's chat warnings, its internet lookup and its first-start screen can be switched off in
+  `config/immersive_portals.json`: `"enableWarning": false`, `"checkModInfoFromInternet": false`,
+  `"enableUpdateNotification": false`, `"initialScreenShown": true`.
+
 ## 6.0.7-tfc.3
 Crashes and wrong pictures:
 - Crash fix with AsyncParticles: near a portal, `ClientWorldLoader.tickRemoteWorldRandomTicksClient`
