@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): other threads read the chunk map without a lock.
 package qouteall.imm_ptl.core.chunk_loading;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -35,6 +36,14 @@ import java.util.function.Function;
  * Vanilla use a 2D array to store the chunk references on client and cannot store the chunks that are far from player.
  * This use map to store the chunk references, to eliminate such limitation.
  * (Two maps, one for main thread and one for other threads)
+ * <p>
+ * TFC Immersive Portals: the map for other threads used to sit behind a lock, and the render
+ * thread took the same lock for every chunk it loaded or dropped. In a large modpack the
+ * other threads look chunks up all the time (TerraFirmaCraft asks for the chunk of every
+ * leaf and grass block while a section is built, on all of Sodium's build threads, and
+ * Distant Horizons reads chunks too), so the render thread could wait 60 to 150 ms for its
+ * turn. Now the other threads read a copy that is never changed after it is handed out, and
+ * every load or drop hands out a new copy. Nobody waits for anybody.
  */
 //@OnlyIn(Dist.CLIENT)
 @IPVanillaCopy
@@ -46,8 +55,9 @@ public class ImmPtlClientChunkMap extends ClientChunkCache {
     // the main thread accesses this map, without synchronization
     protected final Long2ObjectOpenHashMap<LevelChunk> chunkMapForMainThread =
         new Long2ObjectOpenHashMap<>();
-    // other threads read this map, with synchronization
-    protected final Long2ObjectOpenHashMap<LevelChunk> chunkMapForOtherThreads =
+    // other threads read this map, without synchronization.
+    // The map that this field points to is never changed: modifyChunkMap puts a new copy here.
+    protected volatile Long2ObjectOpenHashMap<LevelChunk> chunkMapForOtherThreads =
         new Long2ObjectOpenHashMap<>();
     
     public final Thread mainThread;
@@ -81,41 +91,54 @@ public class ImmPtlClientChunkMap extends ClientChunkCache {
         }
     }
     
-    public <T> T readChunkMap(Function<Long2ObjectOpenHashMap<LevelChunk>, T> func) {
-        if (Thread.currentThread() == mainThread) {
-            return func.apply(chunkMapForMainThread);
-        }
-        else {
-            synchronized (chunkMapForOtherThreads) {
-                return func.apply(chunkMapForOtherThreads);
-            }
-        }
+    /**
+     * The map that the calling thread may read. Only read it: the main thread changes its map
+     * through {@link #modifyChunkMap}, and the map of the other threads must stay as it is.
+     */
+    private Long2ObjectOpenHashMap<LevelChunk> chunkMapOfThisThread() {
+        return Thread.currentThread() == mainThread ?
+            chunkMapForMainThread : chunkMapForOtherThreads;
     }
     
+    /**
+     * @param func must only read the map it is given.
+     */
+    public <T> T readChunkMap(Function<Long2ObjectOpenHashMap<LevelChunk>, T> func) {
+        return func.apply(chunkMapOfThisThread());
+    }
+    
+    /**
+     * @param func is run once, with the map of the main thread.
+     *             (It used to be run twice, once with each map.)
+     */
     public void modifyChunkMap(Consumer<Long2ObjectOpenHashMap<LevelChunk>> func) {
         Validate.isTrue(Thread.currentThread() == mainThread);
-        func.accept(chunkMapForMainThread);
-        synchronized (chunkMapForOtherThreads) {
-            func.accept(chunkMapForOtherThreads);
+        try {
+            func.accept(chunkMapForMainThread);
+        }
+        finally {
+            // The copy costs two arrays as long as the map, a few microseconds.
+            // Chunks come and go some tens of times a second, lookups millions of times.
+            Long2ObjectOpenHashMap<LevelChunk> copy = chunkMapForMainThread.clone();
+            // fastutil makes this view when it is first asked for and keeps it in the map.
+            // Asking here means that no reading thread ever writes to the copy.
+            copy.values();
+            chunkMapForOtherThreads = copy;
         }
     }
     
     @Override
     public LevelChunk getChunk(int x, int z, ChunkStatus chunkStatus, boolean create) {
-        return readChunkMap(chunkMap -> {
-            LevelChunk chunk = chunkMap.get(ChunkPos.asLong(x, z));
-            if (chunk != null) {
-                return chunk;
-            }
-            
-            return create ? this.emptyChunk : null;
-        });
+        LevelChunk chunk = chunkMapOfThisThread().get(ChunkPos.asLong(x, z));
+        if (chunk != null) {
+            return chunk;
+        }
+        
+        return create ? this.emptyChunk : null;
     }
     
     public boolean isChunkLoaded(int x, int z) {
-        return readChunkMap(chunkMap -> {
-            return chunkMap.containsKey(ChunkPos.asLong(x, z));
-        });
+        return chunkMapOfThisThread().containsKey(ChunkPos.asLong(x, z));
     }
     
     @Override
@@ -203,9 +226,7 @@ public class ImmPtlClientChunkMap extends ClientChunkCache {
     }
     
     public List<LevelChunk> getCopiedChunkList() {
-        return readChunkMap((chunkMap) -> {
-            return Arrays.asList(chunkMap.values().toArray(new LevelChunk[0]));
-        });
+        return Arrays.asList(chunkMapOfThisThread().values().toArray(new LevelChunk[0]));
     }
     
     @Override
@@ -225,9 +246,7 @@ public class ImmPtlClientChunkMap extends ClientChunkCache {
     
     @Override
     public int getLoadedChunksCount() {
-        return readChunkMap(chunkMap -> {
-            return chunkMap.size();
-        });
+        return chunkMapOfThisThread().size();
     }
     
     @Override

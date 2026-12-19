@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): a new world's light texture is filled in before its first frame.
 package qouteall.imm_ptl.core.render.context_management;
 
 import net.minecraft.client.Minecraft;
@@ -22,6 +23,10 @@ public class DimensionRenderHelper {
         }
         else {
             lightmapTexture = new LightTexture(client.gameRenderer, client);
+            // TFC Immersive Portals: a new light texture is all white, and the game only fills
+            // it in after its first tick. Without this the first portal view of a world was
+            // drawn at full brightness until the next client tick, a bright flash at night.
+            lightmapTexture.tick();
             Helper.log("Created lightmap texture for " + world.dimension().location());
         }
     }

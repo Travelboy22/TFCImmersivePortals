@@ -5,6 +5,72 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
+## 6.0.7-tfc.6
+Two fixes found with Porta Amicorum's frame recorder. Both are in code that this fork had taken
+over from upstream unchanged, and neither is about gates: they hold for every portal and world.
+- The render thread no longer waits for other threads when a chunk arrives or leaves.
+  `ImmPtlClientChunkMap` keeps a second chunk map for the threads other than the render thread.
+  It sat behind a lock, and the render thread took the same lock for every chunk it loaded or
+  dropped. In this pack the other threads look chunks up all the time: TerraFirmaCraft finds a
+  block's climate through its chunk (`ChunkData.get(level, pos)`), for every colour sample of
+  every leaf, grass and water block while a section is built, on all of Sodium's build threads,
+  and Distant Horizons' loader threads do the same. A Java lock is not handed out in turn, so
+  the render thread could wait a long time for it. Measured once by Porta Amicorum's recorder,
+  two seconds after a walk through a gate while terrain was being built: frames of 69 and 154 ms
+  with 33 and 120 ms of them inside `modifyChunkMap`. That was while Porta Amicorum still
+  unpacked its chunks on the render thread. Since it stopped doing that, its recordings show no
+  time in `modifyChunkMap` on either version, so this change takes away a stall that can
+  happen under heavy chunk traffic; it does not make ordinary play faster (see "Checked").
+  The other threads now read a copy of the map that is never changed after it is handed out,
+  and every load or drop hands out a new copy (two arrays as long as the map, 5 to 10
+  microseconds for a thousand chunks). The copy is handed out before the load or drop returns,
+  so a section that is built right after its chunk arrived finds the chunk. No lock is left in
+  the class. The methods keep their names and parameters; `modifyChunkMap` runs its function
+  once now, not once per map.
+- The first portal view of a world is no longer drawn at full brightness. `DimensionRenderHelper`
+  makes a light texture for each world other than the player's. A new light texture is all white
+  and the game fills it in only after its first tick, so the view was drawn without any darkness
+  until the next client tick: up to 50 ms, a few frames, a bright flash at night. The new
+  texture now gets its first tick when it is made.
+
+Looked at and left as upstream: the occlusion query that decides whether a portal is in sight
+(`PortalRenderInfo.renderAndDecideVisibility`) can wait for the graphics card. In the same
+recording 10 slow frames waited there, 5 to 51 ms. That wait is the graphics card being behind,
+and it is paid at whichever point of the frame first asks the card for an answer: 337 of the 400
+slow frames paid it in More Darkness' eye adaptation instead, which reads the screen brightness
+back every frame (`PerceptionEffects.readBackLuminance`, 11.5 ms on average with two games on
+one card), and the 10 frames that waited in the query show no wait there. Not waiting in the
+query would move the wait, not remove it.
+
+Checked (2026-12-18, the same jar that is released, on a hard disk, Radeon RX 5700 XT):
+- The class file has no `monitorenter` and no `synchronized` method left.
+- A test bench with the game's fastutil 8.5.12, 6 reading threads and one thread loading and
+  dropping chunks: with the lock 18 to 21 million lookups a second and a longest write of
+  7.6 ms; with the copy 257 million lookups a second and a longest write of 2.3 ms. A chunk
+  that stays loaded was found by every lookup in both.
+- Two games on one computer (Porta Amicorum's two pack copies, shaders off), tfc.5 and then
+  tfc.6 back to back, four walks through a gate each. Frames over 40 ms in the first 8 seconds
+  after the step: 6, 1, 3, 1 on tfc.5 and 5, 1, 5, 2 on tfc.6. Gate view complete, colours and
+  brightness right, no error and no crash. An earlier single run on tfc.6 had looked worse
+  (24 such frames on the first walk); a browser tab was using the graphics card then, and it
+  did not come back with the tab closed.
+- One game (a copy of the pack, shaders on, render distance 10): a full terrain rebuild
+  (F3+A, both worlds, 20 build threads, CPU time of every thread sampled from outside) took
+  0.9 s and 3.1 CPU-seconds of build work on tfc.5, and 1.0 and 1.2 s with 3.1 and 2.6
+  CPU-seconds on tfc.6. The same work in the same time: one game alone does not wait on the
+  lock in a way that can be measured.
+- One game, the first walk through a Nether portal and back after a fresh start, same steps at
+  the same times: longest frame 60 ms in and 60 ms back on tfc.5, 64 ms in and 56 ms back on
+  tfc.6. Leaf, grass and water colours were right in both worlds and through the portal, also
+  after a flight over 540 blocks of new terrain, and the log has no line from the chunk map.
+- Not from this fork, seen while checking: with a second game open on the same hard disk, the
+  first walk back froze for a second in Xaero's World Map (`MapProcessor.changeWorld`) and for
+  a third of a second each in a sound load and in a pack script. The same walk with one game
+  has none of them, on either version.
+- The light texture fix was checked by reading the code and by the gate walks, which show no
+  bright frame. Porta Amicorum guards against the same thing on its own, so those walks do not
+  prove this fix alone, and the single white frame was never caught in a picture before it.
+
 ## 6.0.7-tfc.5
 Getting along with Porta Amicorum, a mod that builds on this one and shows a friend's world, from
 another server, through a gate. Nothing changes for portals between the worlds of one server.
