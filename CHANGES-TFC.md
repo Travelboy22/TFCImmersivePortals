@@ -29,7 +29,8 @@ bridge's voice tools (one player sends a tone, the other player's client counts 
     to make particles there (`ClientWorldLoader.tickRemoteWorldRandomTicksClient`). A piece of
     sound checked in that moment was thousands of blocks from its speaker and was dropped. Now a
     copy of the camera stands at the far side and is the main camera for that step
-    (`IECamera.ip_copyStateFrom`); the player's own camera is not moved. The measurement found
+    (`IECamera.ip_copyStateFrom`, a new copy every time so that nothing holds on to a world the
+    player has left); the player's own camera is not moved. The measurement found
     this one: with only the first two changes, 4 to 9 of about 1500 pieces were still dropped
     near a portal (also 16 blocks from it), and none 60 blocks away.
 - With the test aid on (`-Dtfcip.crossingRecorder`), the log counts how often another thread met a
@@ -50,6 +51,8 @@ the speaker 2 blocks behind the listener; pieces of sound played, of those that 
   report and without a Simple Voice Chat error in the log.
 - Seen in the host's log when the second player joined, with tfc.8 as well: a few "Chunk loading
   failure" lines from upstream's chunk tickets (`ImmPtlChunkTickets`). No effect seen.
+- The two-player numbers are from the build before the last small change (that build kept one
+  camera copy for reuse, this one makes a new one every time; nothing else differs).
 
 Not changed, and not a fault of either mod: Simple Voice Chat's server sends a spoken sound only
 to players in the speaker's own dimension (`Server.processProximityPacket`,

@@ -56,9 +56,6 @@ public class ClientWorldLoader {
     // TFC Immersive Portals: see tickRemoteWorldRandomTicksClient
     private static final boolean ip_asyncParticlesLoaded =
         qouteall.imm_ptl.core.compat.IPAsyncParticlesCompat.LOADED;
-    // TFC Immersive Portals: the camera that stands at the far side of a portal while particles
-    // are made there, see tickRemoteWorldRandomTicksClient
-    private static @Nullable Camera ip_farSideCamera;
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientWorldLoader.class);
     
     private static final CountDownInt LOG_LIMIT = new CountDownInt(20);
@@ -190,13 +187,10 @@ public class ClientWorldLoader {
             // at any moment (Simple Voice Chat's speaker threads measure the way to a speaker
             // from it), and a read in that moment was thousands of blocks off. Now a copy stands
             // at the far side and is the main camera for this step. The player's own camera is
-            // not touched, and other threads keep getting it (RealViewForOtherThreads).
+            // not touched, and other threads keep getting it (RealViewForOtherThreads). The copy
+            // is a new one every time, so nothing holds on to a world after the player left it.
             Camera playerCamera = CLIENT.gameRenderer.getMainCamera();
-            Camera farSideCamera = ip_farSideCamera;
-            if (farSideCamera == null) {
-                farSideCamera = new Camera();
-                ip_farSideCamera = farSideCamera;
-            }
+            Camera farSideCamera = new Camera();
             ((IECamera) farSideCamera).ip_copyStateFrom(playerCamera);
             ((IECamera) farSideCamera).portal_setPos(center);
             
