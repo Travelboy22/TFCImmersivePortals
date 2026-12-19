@@ -51,8 +51,9 @@ numbers for this version are from the released jar unless a line says otherwise)
   makes a new one every time; nothing else differs) gave the same numbers: 1505 of 1505 in the
   three long cases, 255 of 255 with the roles swapped.
 - The Porta Amicorum session repeated its cases at a Friends' Gate in its own two games (full
-  pack plus Porta Amicorum, the build before the last small change): 525 of 525 played in each
-  of its four cases. With tfc.7 it had lost 3.5 %, 1.3 % and 41.0 % in the three it measured.
+  pack plus Porta Amicorum): 525 of 525 played in each of its four cases, first with the build
+  before the last small change and, after the release, again with the released jar. With tfc.7
+  it had lost 3.5 %, 1.3 % and 41.0 % in the three it measured.
 
 Checked with the released jar:
 - One player, the pack's settings: no chat line from the mod with a lit Nether portal in view,
@@ -77,6 +78,11 @@ pass through a portal would be a new feature.
 
 Noted: a fresh install sends and plays nothing until the player has gone through Simple Voice
 Chat's own setup once (`onboarding_finished` in its client settings).
+
+Noted for later changes: Porta Amicorum relies on where this mod ticks the worlds behind portals:
+from `MixinMinecraft.onAfterClientTick`, right after `ClientLevel.tick` inside `Minecraft.tick`,
+so before NeoForge's `ClientTickEvent.Post` and never before `ClientTickEvent.Pre`. Tell that
+session before moving that hook.
 
 ## 6.0.7-tfc.8
 Four changes around Vivecraft and the chat warnings, asked for by the pack.
