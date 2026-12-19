@@ -1,4 +1,5 @@
-// Modified by Travelboy22 for TFC Immersive Portals (2026): own mod id, TerraFirmaCraft climate support.
+// Modified by Travelboy22 for TFC Immersive Portals (2026): own mod id, TerraFirmaCraft climate support,
+// mod info check started after the config is read.
 package qouteall.imm_ptl.core.platform_specific;
 
 import net.minecraft.core.Registry;
@@ -35,6 +36,13 @@ public class IPModEntry {
         }
 
         onInitialize(modEventBus);
+
+        // TFC Immersive Portals: the mod info check asks the config whether it may use the
+        // internet, and onInitialize has only now read the config. Upstream started the check
+        // from the client entry point above, where every setting still had its default.
+        if (FMLEnvironment.dist.isClient()) {
+            qouteall.imm_ptl.core.compat.IPModInfoChecking.initClient();
+        }
 
         SubCommandArgumentType.init(modEventBus);
         TimingFunctionArgumentType.init(modEventBus);

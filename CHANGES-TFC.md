@@ -5,6 +5,35 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
+## 6.0.7-tfc.8
+Three changes around Vivecraft and the chat warnings, asked for by the pack.
+- The red chat line about Vivecraft can be switched off. Upstream's info file lists Vivecraft as
+  "severely incompatible", and such lines went to chat at every world join whatever the config
+  said (`IPModInfoChecking`, on the client and on a dedicated server). They now follow
+  `enableWarning` and `disabledWarnings` like the other warnings. The log keeps a line about it.
+- `checkModInfoFromInternet=false` now really stops the request. The client's check was started
+  before the config file was read (the client entry point runs first in `IPModEntry`), so it still
+  saw the default and fetched `https://qouteall.fun/immptl_info/1.21.1.json` at every start. That
+  is also why the Vivecraft line stayed in the pack with every switch off. `IPModEntry` now starts
+  the check after the config is read. The request itself is a plain GET with the user agent
+  "Immersive Portals mod" and carries nothing about the player.
+- Vivecraft's own Immersive Portals support is switched on. Vivecraft 1.3.19 has code for
+  Immersive Portals: while a portal view is drawn it leaves out its eye stencil, its first-person
+  body handling and its extra pick of the block the player looks at. It uses that code only when a
+  mod with the id `immersive_portals` is loaded, and this fork has its own id.
+  `MixinVivecraftImmersivePortalsHelper` makes that check answer yes. The two things Vivecraft then
+  asks (`PortalRendering.isRendering()`, `IPGlobal.renderYourselfInPortal`) have the same names here
+  as upstream. The user asked for this knowing that it is **not tested in VR**: nobody here has a
+  headset. With VR off it changes nothing: each of the four places that ask the check
+  (`VRPlayerModel.animateVRModel`, `VREffectsHelper.isFirstPersonEntityPass` and `drawEyeStencil`,
+  `GameRendererVRMixin`) also needs a VR render pass before the answer counts, and without VR
+  Vivecraft's render pass is always the plain one.
+
+About VR itself: upstream's issue 1427 ("Vivecraft compatibility", still open, the repository is
+archived) has reports from 1.19.2 to 1.20.4 of wrong landing places and visual faults when walking
+through portals in VR, and of black portals with shaders; some say it works with the compatibility
+renderer (`compatibilityRenderMode`). Nothing there or here says what happens on 1.21.1.
+
 ## 6.0.7-tfc.7
 One fix, found by Porta Amicorum. It is in code that this fork had taken over from upstream
 unchanged, and it only shows with more than one player.
@@ -337,9 +366,11 @@ Files changed by this fork start with a "Modified by Travelboy22" comment.
   Immersive Portals).
 - With a shader pack on, upstream switches to its compatibility renderer: portals seen through
   other portals are not drawn.
-- Vivecraft also looks for the id `immersive_portals`. Not handled; it only matters in VR.
-- Upstream's mod info checker still shows its compatibility chat warnings (Iris, "many mods", Create,
-  Entity Culling, Simple Voice Chat, Vivecraft) once per world join.
+- Vivecraft in VR is not tested. Upstream lists the two mods as severely incompatible; Vivecraft's own
+  support for Immersive Portals is switched on since 6.0.7-tfc.8 (see there).
+- Upstream's compatibility chat warnings (Iris, "many mods", Create, Entity Culling, Simple Voice
+  Chat, Vivecraft) show once per world join unless the config switches them off (`enableWarning`,
+  `disabledWarnings`, `checkModInfoFromInternet`). Since 6.0.7-tfc.8 the switches cover all of them.
 - With a shader pack on, the first look at a portal shows an empty panel for about 3 seconds:
   upstream creates the other world's renderer and shader pipeline at that moment.
 - Immersive Optimization's block entity option (`enableBlockEntities`, off in the pack) is not

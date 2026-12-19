@@ -1,3 +1,5 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): the warning switch also covers the chat lines about
+// severely incompatible mods. (The client check is now started after the config is read, see IPModEntry.)
 package qouteall.imm_ptl.core.compat;
 
 import com.mojang.logging.LogUtils;
@@ -144,6 +146,9 @@ public class IPModInfoChecking {
     
     //@OnlyIn(Dist.CLIENT)
     public static void initClient() {
+        // TFC Immersive Portals: IPModEntry calls this after the config is read. Upstream called
+        // it before, so the check below still saw the default and the info file was fetched at
+        // every start, whatever the config said.
         Util.backgroundExecutor().execute(() -> {
             if (!IPGlobal.checkModInfoFromInternet) {
                 return;
@@ -157,14 +162,15 @@ public class IPModInfoChecking {
             
             incompatibleShaderpacks = immPtlInfo.incompatibleShaderpacks;
             
-            List<MutableComponent> severeIncompatWarningText =
-                getSevereIncompatWarningText(immPtlInfo);
-            
-            if (!severeIncompatWarningText.isEmpty()) {
-                MutableComponent toDirectlyDisplay = severeIncompatWarningText.stream()
-                    .reduce(Component.empty(), (a, b)->a.append("\n").append(b));
-                
-                // TODO display before entering world
+            // TFC Immersive Portals: always in the log; in chat only if the warning switch
+            // allows it (see getSevereIncompatWarningText)
+            for (ModIncompatInfo info : immPtlInfo.severelyIncompatible) {
+                if (info != null && info.isModLoadedWithinVersion()) {
+                    LOGGER.warn(
+                        "The Immersive Portals info file lists {} ({}) as severely incompatible: {} {}",
+                        info.modName, info.modId, info.desc, info.link
+                    );
+                }
             }
             
             IPGlobal.CLIENT_TASK_LIST.addTask(MyTaskList.withDelayCondition(
@@ -198,7 +204,7 @@ public class IPModInfoChecking {
                         }
                     }
                     
-                    texts.addAll(severeIncompatWarningText);
+                    texts.addAll(getSevereIncompatWarningText(immPtlInfo));
                     
                     for (ModIncompatInfo info : immPtlInfo.incompatible) {
                         if (info != null && info.isModLoadedWithinVersion()) {
@@ -253,6 +259,12 @@ public class IPModInfoChecking {
         List<MutableComponent> texts = new ArrayList<>();
         for (ModIncompatInfo info : immPtlInfo.severelyIncompatible) {
             if (info != null && info.isModLoadedWithinVersion()) {
+                // TFC Immersive Portals: the warning switch and the list of switched-off
+                // warnings cover these lines too. Upstream showed them whatever the config said.
+                if (!IPConfig.getConfig().shouldDisplayWarning(info.modId)) {
+                    continue;
+                }
+                
                 MutableComponent text1;
                 if (info.startVersion != null || info.endVersion != null) {
                     text1 = Component.translatable(
@@ -334,11 +346,15 @@ public class IPModInfoChecking {
                             text1.append(McHelper.getLinkText(mod.link));
                         }
                         
-                        McHelper.sendMessageToFirstLoggedPlayer(
-                            server,
-                            Component.translatable("imm_ptl.message_from_server")
-                                .append(text1)
-                        );
+                        // TFC Immersive Portals: the log line above stays; the chat line follows
+                        // the warning switch
+                        if (IPConfig.getConfig().shouldDisplayWarning(mod.modId)) {
+                            McHelper.sendMessageToFirstLoggedPlayer(
+                                server,
+                                Component.translatable("imm_ptl.message_from_server")
+                                    .append(text1)
+                            );
+                        }
                     }
                 }
                 
