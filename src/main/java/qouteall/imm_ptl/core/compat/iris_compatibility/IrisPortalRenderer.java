@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): the notice about the compatibility renderer follows the warning switch.
 package qouteall.imm_ptl.core.compat.iris_compatibility;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -136,9 +137,17 @@ public class IrisPortalRenderer extends PortalRenderer {
             int errorCode = GL11.glGetError();
             if (errorCode != GL_NO_ERROR) {
                 IPGlobal.renderMode = IPGlobal.RenderMode.compatibility;
-                CHelper.printChat("[Immersive Portals]" +
+                // TFC Immersive Portals: a notice, so it follows the warning switch.
+                // The log has the line either way.
+                String notice = "[Immersive Portals]" +
                     "Switched to compatibility portal rendering mode." +
-                    " Portal-in-portal wont' be rendered");
+                    " Portal-in-portal wont' be rendered";
+                if (IPGlobal.enableWarning) {
+                    CHelper.printChat(notice);
+                }
+                else {
+                    qouteall.q_misc_util.Helper.log(notice);
+                }
             }
             
             initStencilForLayer(portalLayer);

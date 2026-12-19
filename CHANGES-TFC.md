@@ -6,7 +6,7 @@ Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an o
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
 ## 6.0.7-tfc.8
-Three changes around Vivecraft and the chat warnings, asked for by the pack.
+Four changes around Vivecraft and the chat warnings, asked for by the pack.
 - The red chat line about Vivecraft can be switched off. Upstream's info file lists Vivecraft as
   "severely incompatible", and such lines went to chat at every world join whatever the config
   said (`IPModInfoChecking`, on the client and on a dedicated server). They now follow
@@ -17,6 +17,11 @@ Three changes around Vivecraft and the chat warnings, asked for by the pack.
   is also why the Vivecraft line stayed in the pack with every switch off. `IPModEntry` now starts
   the check after the config is read. The request itself is a plain GET with the user agent
   "Immersive Portals mod" and carries nothing about the player.
+- The notice "Switched to compatibility portal rendering mode" follows `enableWarning` too. With a
+  shader pack on, upstream falls back to its compatibility renderer the first time a portal comes
+  into view and says so in chat (twice in the pack, at every start). Found in the check of this
+  version: a launch check that never looks at a portal does not meet it. The fallback itself is
+  unchanged, and the log keeps the line.
 - Vivecraft's own Immersive Portals support is switched on. Vivecraft 1.3.19 has code for
   Immersive Portals: while a portal view is drawn it leaves out its eye stencil, its first-person
   body handling and its extra pick of the block the player looks at. It uses that code only when a
