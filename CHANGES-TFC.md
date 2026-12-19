@@ -39,6 +39,24 @@ archived) has reports from 1.19.2 to 1.20.4 of wrong landing places and visual f
 through portals in VR, and of black portals with shaders; some say it works with the compatibility
 renderer (`compatibilityRenderMode`). Nothing there or here says what happens on 1.21.1.
 
+Checked (2026-12-19, the jar that is handed on, in a clone of the pack with one player, shader
+pack on, VR off):
+- Against the tfc.7 jar: three new entries (the two Vivecraft classes and their folder); changed
+  are `IPModInfoChecking`, `IrisPortalRenderer`, `IPModEntry`, `IPModEntryClient`,
+  `IPCompatMixinPlugin`, the compat mixin list and the version.
+- With the pack's settings (`enableWarning`, `shaderpackWarning`, `checkModInfoFromInternet` and
+  `enableUpdateNotification` all false): the log has no "iPortal mod info fetched" line (with
+  tfc.7 the pack's log had one at every start) and says "Vivecraft is present. Its own Immersive
+  Portals support is switched on". After joining a world with a lit Nether portal in view the
+  chat had no line from this mod; the compatibility renderer notice was in the log, twice.
+- With `checkModInfoFromInternet` and `enableWarning` on and `disabledWarnings` = `["vivecraft"]`:
+  the info file was fetched after "iPortal Config Applied", the log named Vivecraft as severely
+  incompatible, and the chat had the Iris, "many mods", Create, Entity Culling and Simple Voice
+  Chat warnings and the compatibility renderer notice, but no Vivecraft line.
+- The Nether portal showed the other side from both worlds, and a walk in and back worked. Both
+  games ended with "Stopping!" and no crash report.
+- Not checked: anything in VR.
+
 ## 6.0.7-tfc.7
 One fix, found by Porta Amicorum. It is in code that this fork had taken over from upstream
 unchanged, and it only shows with more than one player.
