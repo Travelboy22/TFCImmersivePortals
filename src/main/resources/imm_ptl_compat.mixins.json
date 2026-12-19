@@ -35,8 +35,7 @@
     "tfc.MixinTfcClientSolarCalculatorBridge",
     "tfc.MixinTfcClimateRenderCache",
     "tfcvolcanoes.MixinTfcVolcanoesClientHelpers",
-    "vivecraft.MixinVivecraftImmersivePortalsHelper",
-    "voicechat.MixinVoiceChatAudioChannel"
+    "vivecraft.MixinVivecraftImmersivePortalsHelper"
   ],
   "injectors": {
     "defaultRequire": 1
