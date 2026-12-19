@@ -5,7 +5,7 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
-## 6.0.7-tfc.9 (candidate, not handed on yet)
+## 6.0.7-tfc.9
 For Simple Voice Chat (2.6.22 in the pack), after the pack's question whether voice works between
 two players near a portal. Found by reading both mods, then measured with two players and the test
 bridge's voice tools (one player sends a tone, the other player's client counts what it plays).
@@ -37,22 +37,37 @@ bridge's voice tools (one player sends a tone, the other player's client counts 
   portal view ("Other threads met a portal view"), at most one line in five seconds.
 
 Measured (2026-12-19, two players in clones of the pack, shader pack on, at a lit Nether portal,
-the speaker 2 blocks behind the listener; pieces of sound played, of those that arrived):
+the speaker 2 blocks behind the listener; pieces of sound played, of those that arrived; the
+numbers for this version are from the released jar unless a line says otherwise):
 - No portal in the listener's view: tfc.8 254 of 255 (twice), this version 1505 of 1505.
 - The portal fills the listener's screen: tfc.8 173, 170 and (roles swapped) 160 of 255, this
   version 1505 of 1505 and (roles swapped) 255 of 255.
 - Both players on the Nether side, the portal in view: tfc.8 195 of 255, this version 1505 of 1505.
 - One player on each side of the portal: nothing arrives, in both directions, with both versions
   (see "Not changed" below).
-- 63 blocks apart: nothing arrives, with both versions (the pack's voice distance is 48).
-- Particles are still made at the far side: with a spore source at the far side the game counted
-  2428 particles, a minute after the source was removed 1326.
-- Both players walked through the portal. Every game ended with "Stopping!", without a crash
-  report and without a Simple Voice Chat error in the log.
-- Seen in the host's log when the second player joined, with tfc.8 as well: a few "Chunk loading
-  failure" lines from upstream's chunk tickets (`ImmPtlChunkTickets`). No effect seen.
-- The two-player numbers are from the build before the last small change (that build kept one
-  camera copy for reuse, this one makes a new one every time; nothing else differs).
+- 63 blocks apart: nothing arrives (the pack's voice distance is 48). Measured with tfc.8 and with
+  the build before the last small change.
+- The build before the last small change (it kept one camera copy for reuse, the released one
+  makes a new one every time; nothing else differs) gave the same numbers: 1505 of 1505 in the
+  three long cases, 255 of 255 with the roles swapped.
+- The Porta Amicorum session repeated its cases at a Friends' Gate in its own two games (full
+  pack plus Porta Amicorum, the build before the last small change): 525 of 525 played in each
+  of its four cases. With tfc.7 it had lost 3.5 %, 1.3 % and 41.0 % in the three it measured.
+
+Checked with the released jar:
+- One player, the pack's settings: no chat line from the mod with a lit Nether portal in view,
+  the Nether seen from the overworld and the overworld from the Nether, a walk in and back.
+- Particles are still made at the far side: standing in the overworld the game counted 1386
+  particles, and 2358 with a spore source at the Nether side of the portal.
+- Two players: a world opened next to the portal, the second player joined facing it and walked
+  through it, and was seen through the portal from the Nether side while standing in the overworld.
+- Every game ended with "Stopping!", without a crash report and without a Simple Voice Chat
+  error in the log.
+- Old upstream lines seen in the logs, none of them new: "Chunk loading failure" from the chunk
+  tickets (`ImmPtlChunkTickets`, in the test logs since tfc.4), and "Raycast too far" once when
+  a player joins while facing a portal (in the test logs since tfc.1: the crosshair ray is
+  measured from a camera that has no place in the new world yet, and is cut short). No effect
+  seen from either.
 
 Not changed, and not a fault of either mod: Simple Voice Chat's server sends a spoken sound only
 to players in the speaker's own dimension (`Server.processProximityPacket`,
