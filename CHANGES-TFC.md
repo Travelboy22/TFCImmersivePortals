@@ -5,39 +5,6 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
-## 6.0.7-tfc.8 (candidate, not handed on yet)
-For Simple Voice Chat (2.6.22 in the pack). Found by reading both mods, after the pack's question
-whether voice works between two players near a portal. Not measured in a game yet; the check with
-two players follows, with this jar against tfc.7.
-- A voice no longer has to cut out while a portal is on screen. Simple Voice Chat plays each
-  speaker on a thread of its own. For every piece of sound (one every 20 ms) that thread looks the
-  speaker up in `Minecraft.level`, measures the distance from the game's main camera and sets the
-  listener's place for the sound engine from that camera. A piece whose speaker it does not find,
-  or finds too far away, is dropped without a trace. This mod puts the world behind a portal into
-  `Minecraft.level` and the view's camera in place of the main camera for as long as it draws a
-  portal's view (`MyGameRenderer.switchAndRenderTheWorld`), and the world of a packet while it
-  handles a packet for another world. A piece of sound that arrived in that time found nobody.
-  Two changes:
-  - `GameRenderer.getMainCamera()` hands the player's own camera to every thread but the render
-    thread (`MixinGameRenderer`, `RealViewForOtherThreads`). The render thread gets what is in
-    the field, as before. This is not tied to Simple Voice Chat: any mod that asks for the camera
-    from a thread of its own meant the player's.
-  - Simple Voice Chat's speaker thread (`voice.client.AudioChannel`, methods `run` and
-    `writeToSpeaker`) asks the world the player is in (`MixinVoiceChatAudioChannel`, an optional
-    hook). `Minecraft.level` is a field, so this has to sit in the reader. The log says at start
-    whether the hook is in place.
-- With the test aid on (`-Dtfcip.crossingRecorder`), the log counts how often another thread met a
-  portal view ("Other threads met a portal view"), at most one line in five seconds.
-
-Not changed, and not a fault of either mod: Simple Voice Chat's server sends a spoken sound only
-to players in the speaker's own dimension (`Server.processProximityPacket`,
-`ServerPlayerManager.getPlayersInRange`). Two players who see each other through a portal between
-the overworld and the Nether do not hear each other. A voice group reaches across. Letting a voice
-pass through a portal would be a new feature.
-
-Noted: a fresh install sends and plays nothing until the player has gone through Simple Voice
-Chat's own setup once (`onboarding_finished` in its client settings).
-
 ## 6.0.7-tfc.7
 One fix, found by Porta Amicorum. It is in code that this fork had taken over from upstream
 unchanged, and it only shows with more than one player.

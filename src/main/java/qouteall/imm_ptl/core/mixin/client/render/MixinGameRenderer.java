@@ -1,7 +1,5 @@
-// Modified by Travelboy22 for TFC Immersive Portals (2026): other threads get the player's own main camera.
 package qouteall.imm_ptl.core.mixin.client.render;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -36,7 +34,6 @@ import qouteall.imm_ptl.core.render.MyGameRenderer;
 import qouteall.imm_ptl.core.render.MyRenderHelper;
 import qouteall.imm_ptl.core.render.TransformationManager;
 import qouteall.imm_ptl.core.render.context_management.PortalRendering;
-import qouteall.imm_ptl.core.render.context_management.RealViewForOtherThreads;
 import qouteall.imm_ptl.core.render.context_management.RenderStates;
 import qouteall.imm_ptl.core.render.renderer.PortalRenderer;
 import qouteall.imm_ptl.core.teleportation.ClientTeleportationManager;
@@ -75,9 +72,6 @@ public abstract class MixinGameRenderer implements IEGameRenderer {
     private void onFarBeforeRendering(
         DeltaTracker deltaTracker, boolean renderWorldIn, CallbackInfo ci
     ) {
-        // TFC Immersive Portals: no portal view is being drawn here, so this is the player's camera
-        RealViewForOtherThreads.setPlayerCamera(mainCamera);
-        
         minecraft.getProfiler().push("ip_pre_total_render");
         IPGlobal.PRE_TOTAL_RENDER_TASK_LIST.processTasks();
         minecraft.getProfiler().pop();
@@ -334,15 +328,6 @@ public abstract class MixinGameRenderer implements IEGameRenderer {
     @Override
     public void ip_setCamera(Camera camera_) {
         mainCamera = camera_;
-    }
-    
-    /**
-     * TFC Immersive Portals: while a portal view is drawn the field holds the view's camera.
-     * Only the render thread wants that one. See {@link RealViewForOtherThreads}.
-     */
-    @ModifyReturnValue(method = "getMainCamera", at = @At("RETURN"))
-    private Camera ip_playerCameraForOtherThreads(Camera current) {
-        return RealViewForOtherThreads.mainCameraFor(current);
     }
     
     @Override

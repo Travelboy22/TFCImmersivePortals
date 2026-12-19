@@ -34,8 +34,7 @@
     "tfc.MixinTfcClientHelpers",
     "tfc.MixinTfcClientSolarCalculatorBridge",
     "tfc.MixinTfcClimateRenderCache",
-    "tfcvolcanoes.MixinTfcVolcanoesClientHelpers",
-    "voicechat.MixinVoiceChatAudioChannel"
+    "tfcvolcanoes.MixinTfcVolcanoesClientHelpers"
   ],
   "injectors": {
     "defaultRequire": 1
