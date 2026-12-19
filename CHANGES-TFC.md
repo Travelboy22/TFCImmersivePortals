@@ -5,6 +5,43 @@ A fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/Immers
 Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an official release: report
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
+## 6.0.7-tfc.7
+One fix, found by Porta Amicorum. It is in code that this fork had taken over from upstream
+unchanged, and it only shows with more than one player.
+- The game's own rule for hiding an entity from a player is asked again. The game asks every
+  entity whether a given player may be told about it (`Entity.broadcastToPlayer`): a spectator
+  is not sent to players who are not spectators, a portal made for one player
+  (`/portal set_portal_specific_accessor`) is not sent to the others, and a mod can hide what it
+  likes. Immersive Portals decides itself who is told about which entity, and since its entity
+  tracking was rewritten for 1.20.2 (upstream commit `33d8af5e`, October 2023) it did not ask.
+  A hidden entity went to everyone who had its chunk. Porta Amicorum hides the camera of a gate
+  view this way; the camera was sent all the same and hung in the gate as a head, until Porta
+  Amicorum made it invisible as well. `MixinTrackedEntity.recWatches` now asks the rule, at the
+  point where vanilla's `ChunkMap.TrackedEntity.updatePlayer` asks it. Nothing changes for an
+  entity that no rule hides: in the pack only the game itself (spectators), this mod (portals
+  made for one player) and Porta Amicorum (gate cameras) have such a rule.
+
+Noted, nothing changed: Porta Amicorum sends the land at a gate to a view camera through the
+game's own chunk sender before this mod's chunk sending starts, and sends TerraFirmaCraft's
+climate model itself first. `IPTfcCompat.beforeChunkSent` runs only from
+`PlayerChunkLoading.sendChunkPacket`, so a change to when the climate model goes out has to
+look at that early send as well.
+
+Checked (2026-12-19, the jar that is handed on, in the pack with one player):
+- Against the tfc.6 jar only `MixinTrackedEntity.class` and the version in `neoforge.mods.toml`
+  differ; the built `recWatches` ends with the call of `Entity.broadcastToPlayer`. In the game
+  and NeoForge only `ServerPlayer` overrides that rule, and no other mod of the pack uses it.
+- A test portal (`/portal make_portal`) that was made for another player
+  (`/portal set_portal_nbt {specificPlayerMost:1L,specificPlayerLeast:2L}`) was gone from the
+  client's portal list (`/imm_ptl_client_debug list_portals`) at the next look, and back as
+  soon as the rule was lifted (`/portal set_portal_specific_accessor`). Made for the player
+  itself it stayed. The server kept the portal all the time.
+- The Nether portal showed the other side from both worlds, a walk in and back worked, and in
+  spectator mode the client still had the entities around the player.
+- The log is level with the last tfc.6 test: the same 278 error lines of the pack, from this
+  mod only the usual timer reset, entities tracked across worlds as before, closed normally,
+  no crash report.
+
 ## 6.0.7-tfc.6
 Two fixes found with Porta Amicorum's frame recorder. Both are in code that this fork had taken
 over from upstream unchanged, and neither is about gates: they hold for every portal and world.

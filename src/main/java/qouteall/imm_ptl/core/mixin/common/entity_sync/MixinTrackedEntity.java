@@ -1,4 +1,5 @@
-// Modified by Travelboy22 for TFC Immersive Portals (2026): test aid that logs entity tracking across worlds.
+// Modified by Travelboy22 for TFC Immersive Portals (2026): test aid that logs entity tracking across worlds;
+// the game's rule for hiding an entity from a player is asked again.
 package qouteall.imm_ptl.core.mixin.common.entity_sync;
 
 import net.minecraft.core.SectionPos;
@@ -225,8 +226,17 @@ public abstract class MixinTrackedEntity implements IETrackedEntity {
         if (entity == player) {
             return false;
         }
-        
-        return rec.distanceToSource * 16 + 8 <= effectiveRange;
+
+        if (rec.distanceToSource * 16 + 8 > effectiveRange) {
+            return false;
+        }
+
+        // TFC Immersive Portals: the game's own rule for hiding an entity from a player
+        // (a spectator from the players who are not spectators, a portal made for one player
+        // from the others, whatever a mod decides). Vanilla asks it at this point of
+        // ChunkMap.TrackedEntity.updatePlayer, and so did upstream until its entity tracking
+        // was rewritten for 1.20.2. Without it a hidden entity went to everyone near it.
+        return entity.broadcastToPlayer(player);
     }
     
     @Override
