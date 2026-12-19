@@ -42,6 +42,18 @@ Checked (2026-12-19, the jar that is handed on, in the pack with one player):
   mod only the usual timer reset, entities tracked across worlds as before, closed normally,
   no crash report.
 
+Checked with two players (2026-12-19, 00:20 to 00:37, by Porta Amicorum in its two clones of the
+pack, this jar in both, next to its own jar of commit `d25adf7`; both logs were read here too):
+- While a friend's gate camera was connected to the host's world, the host client's entity list
+  (`/imm_ptl_client_debug report_client_entities`) held the host's player and no second player.
+  The same with the host in spectator mode, after a teleport away and back, and no pale head
+  stood in the gate. The game's own rule would send a spectator to a spectator, so it is Porta
+  Amicorum's rule that answers now.
+- Two rounds of a walk in and a walk home passed with the frame times of tfc.6, and the visitor
+  stood on the host's screen at the first look after each step.
+- Both games: no mixin failure, from this mod only the two known harmless lines (timer reset,
+  one "Chunk loading failure"), closed normally, no crash report.
+
 ## 6.0.7-tfc.6
 Two fixes found with Porta Amicorum's frame recorder. Both are in code that this fork had taken
 over from upstream unchanged, and neither is about gates: they hold for every portal and world.
