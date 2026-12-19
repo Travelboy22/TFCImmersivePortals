@@ -6,18 +6,17 @@ Apache License 2.0. Fork by Travelboy22 for the TerraFormaRoma modpack. Not an o
 problems with this fork to Travelboy22, not to the Immersive Portals team.
 
 ## 6.0.7-tfc.9 (candidate, not handed on yet)
-For Simple Voice Chat (2.6.22 in the pack). Found by reading both mods, after the pack's question
-whether voice works between two players near a portal. Not measured in a game yet; the check with
-two players follows, with this jar against tfc.8.
-- A voice no longer has to cut out while a portal is on screen. Simple Voice Chat plays each
-  speaker on a thread of its own. For every piece of sound (one every 20 ms) that thread looks the
-  speaker up in `Minecraft.level`, measures the distance from the game's main camera and sets the
-  listener's place for the sound engine from that camera. A piece whose speaker it does not find,
-  or finds too far away, is dropped without a trace. This mod puts the world behind a portal into
-  `Minecraft.level` and the view's camera in place of the main camera for as long as it draws a
-  portal's view (`MyGameRenderer.switchAndRenderTheWorld`), and the world of a packet while it
-  handles a packet for another world. A piece of sound that arrived in that time found nobody.
-  Two changes:
+For Simple Voice Chat (2.6.22 in the pack), after the pack's question whether voice works between
+two players near a portal. Found by reading both mods, then measured with two players and the test
+bridge's voice tools (one player sends a tone, the other player's client counts what it plays).
+- A voice no longer cuts out near a portal. Simple Voice Chat plays each speaker on a thread of its
+  own. For every piece of sound (one every 20 ms) that thread looks the speaker up in
+  `Minecraft.level`, measures the distance from the game's main camera and sets the listener's place
+  for the sound engine from that camera. A piece whose speaker it does not find, or finds too far
+  away, is dropped without a trace. This mod puts the world behind a portal into `Minecraft.level`
+  and the view's camera in place of the main camera for as long as it draws a portal's view
+  (`MyGameRenderer.switchAndRenderTheWorld`), and the world of a packet while it handles a packet
+  for another world. A piece of sound that arrived in that time found nobody. Three changes:
   - `GameRenderer.getMainCamera()` hands the player's own camera to every thread but the render
     thread (`MixinGameRenderer`, `RealViewForOtherThreads`). The render thread gets what is in
     the field, as before. This is not tied to Simple Voice Chat: any mod that asks for the camera
@@ -26,8 +25,31 @@ two players follows, with this jar against tfc.8.
     `writeToSpeaker`) asks the world the player is in (`MixinVoiceChatAudioChannel`, an optional
     hook). `Minecraft.level` is a field, so this has to sit in the reader. The log says at start
     whether the hook is in place.
+  - Near a portal, on every tick, upstream moved the player's own camera to the far side and back
+    to make particles there (`ClientWorldLoader.tickRemoteWorldRandomTicksClient`). A piece of
+    sound checked in that moment was thousands of blocks from its speaker and was dropped. Now a
+    copy of the camera stands at the far side and is the main camera for that step
+    (`IECamera.ip_copyStateFrom`); the player's own camera is not moved. The measurement found
+    this one: with only the first two changes, 4 to 9 of about 1500 pieces were still dropped
+    near a portal (also 16 blocks from it), and none 60 blocks away.
 - With the test aid on (`-Dtfcip.crossingRecorder`), the log counts how often another thread met a
   portal view ("Other threads met a portal view"), at most one line in five seconds.
+
+Measured (2026-12-19, two players in clones of the pack, shader pack on, at a lit Nether portal,
+the speaker 2 blocks behind the listener; pieces of sound played, of those that arrived):
+- No portal in the listener's view: tfc.8 254 of 255 (twice), this version 1505 of 1505.
+- The portal fills the listener's screen: tfc.8 173, 170 and (roles swapped) 160 of 255, this
+  version 1505 of 1505 and (roles swapped) 255 of 255.
+- Both players on the Nether side, the portal in view: tfc.8 195 of 255, this version 1505 of 1505.
+- One player on each side of the portal: nothing arrives, in both directions, with both versions
+  (see "Not changed" below).
+- 63 blocks apart: nothing arrives, with both versions (the pack's voice distance is 48).
+- Particles are still made at the far side: with a spore source at the far side the game counted
+  2428 particles, a minute after the source was removed 1326.
+- Both players walked through the portal. Every game ended with "Stopping!", without a crash
+  report and without a Simple Voice Chat error in the log.
+- Seen in the host's log when the second player joined, with tfc.8 as well: a few "Chunk loading
+  failure" lines from upstream's chunk tickets (`ImmPtlChunkTickets`). No effect seen.
 
 Not changed, and not a fault of either mod: Simple Voice Chat's server sends a spoken sound only
 to players in the speaker's own dimension (`Server.processProximityPacket`,

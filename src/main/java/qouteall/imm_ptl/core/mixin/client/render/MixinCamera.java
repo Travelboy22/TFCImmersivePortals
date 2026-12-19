@@ -1,3 +1,4 @@
+// Modified by Travelboy22 for TFC Immersive Portals (2026): a camera can take over another camera's state.
 package qouteall.imm_ptl.core.mixin.client.render;
 
 import net.minecraft.client.Camera;
@@ -6,6 +7,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,6 +35,30 @@ public abstract class MixinCamera implements IECamera {
     private float eyeHeight;
     @Shadow
     private float eyeHeightOld;
+    
+    // TFC Immersive Portals: the rest of the state, for ip_copyStateFrom
+    @Shadow
+    private boolean initialized;
+    @Shadow
+    private float xRot;
+    @Shadow
+    private float yRot;
+    @Shadow
+    private boolean detached;
+    @Shadow
+    private float partialTickTime;
+    @Shadow
+    @Final
+    private Vector3f forwards;
+    @Shadow
+    @Final
+    private Vector3f up;
+    @Shadow
+    @Final
+    private Vector3f left;
+    @Shadow
+    @Final
+    private Quaternionf rotation;
     
     @Shadow
     protected abstract void setPosition(Vec3 vec3d_1);
@@ -114,5 +142,37 @@ public abstract class MixinCamera implements IECamera {
     @Override
     public void portal_setFocusedEntity(Entity arg) {
         entity = arg;
+    }
+    
+    // TFC Immersive Portals
+    @Override
+    public BlockGetter ip_getLevel() {
+        return level;
+    }
+    
+    // TFC Immersive Portals: the field itself, isDetached() has an injector above
+    @Override
+    public boolean ip_isDetachedField() {
+        return detached;
+    }
+    
+    // TFC Immersive Portals: everything a reader can ask a camera, taken over from another one
+    @Override
+    public void ip_copyStateFrom(Camera other) {
+        IECamera ieOther = (IECamera) other;
+        initialized = other.isInitialized();
+        level = ieOther.ip_getLevel();
+        entity = other.getEntity();
+        setPosition(other.getPosition());
+        xRot = other.getXRot();
+        yRot = other.getYRot();
+        rotation.set(other.rotation());
+        forwards.set(other.getLookVector());
+        up.set(other.getUpVector());
+        left.set(other.getLeftVector());
+        detached = ieOther.ip_isDetachedField();
+        eyeHeight = ieOther.ip_getCameraY();
+        eyeHeightOld = ieOther.ip_getLastCameraY();
+        partialTickTime = other.getPartialTickTime();
     }
 }

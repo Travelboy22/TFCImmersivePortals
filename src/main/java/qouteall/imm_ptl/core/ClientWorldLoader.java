@@ -1,4 +1,4 @@
-// Modified by Travelboy22 for TFC Immersive Portals (2026): no extra particle engine tick when AsyncParticles is loaded.
+// Modified by Travelboy22 for TFC Immersive Portals (2026): no extra particle engine tick when AsyncParticles is loaded; particles at the far side of a portal are made with a camera of their own.
 package qouteall.imm_ptl.core;
 
 import de.nick1st.imm_ptl.events.ClientExitEvent;
@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 import qouteall.imm_ptl.core.ducks.IECamera;
 import qouteall.imm_ptl.core.ducks.IEClientPlayNetworkHandler;
 import qouteall.imm_ptl.core.ducks.IEClientWorld;
+import qouteall.imm_ptl.core.ducks.IEGameRenderer;
 import qouteall.imm_ptl.core.ducks.IEMinecraftClient;
 import qouteall.imm_ptl.core.ducks.IEParticleManager;
 import qouteall.imm_ptl.core.ducks.IEWorld;
@@ -55,6 +56,9 @@ public class ClientWorldLoader {
     // TFC Immersive Portals: see tickRemoteWorldRandomTicksClient
     private static final boolean ip_asyncParticlesLoaded =
         qouteall.imm_ptl.core.compat.IPAsyncParticlesCompat.LOADED;
+    // TFC Immersive Portals: the camera that stands at the far side of a portal while particles
+    // are made there, see tickRemoteWorldRandomTicksClient
+    private static @Nullable Camera ip_farSideCamera;
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientWorldLoader.class);
     
     private static final CountDownInt LOG_LIMIT = new CountDownInt(20);
@@ -180,26 +184,42 @@ public class ClientWorldLoader {
             Vec3 playerPos = CLIENT.player.position();
             Vec3 center = portal.transformPoint(playerPos);
             
-            Camera camera = CLIENT.gameRenderer.getMainCamera();
-            Vec3 oldCameraPos = camera.getPosition();
-            
-            ((IECamera) camera).portal_setPos(center);
-            
-            if (newWorld.getGameTime() % 2 == 0) {
-                // it costs some CPU time
-                newWorld.animateTick(
-                    (int) center.x, (int) center.y, (int) center.z
-                );
+            // TFC Immersive Portals: the particle code measures from the main camera, so for this
+            // step the main camera has to stand at the far side. Upstream moved the player's own
+            // camera there and back, on every tick near a portal. Other threads read that camera
+            // at any moment (Simple Voice Chat's speaker threads measure the way to a speaker
+            // from it), and a read in that moment was thousands of blocks off. Now a copy stands
+            // at the far side and is the main camera for this step. The player's own camera is
+            // not touched, and other threads keep getting it (RealViewForOtherThreads).
+            Camera playerCamera = CLIENT.gameRenderer.getMainCamera();
+            Camera farSideCamera = ip_farSideCamera;
+            if (farSideCamera == null) {
+                farSideCamera = new Camera();
+                ip_farSideCamera = farSideCamera;
             }
+            ((IECamera) farSideCamera).ip_copyStateFrom(playerCamera);
+            ((IECamera) farSideCamera).portal_setPos(center);
             
-            // TFC Immersive Portals: AsyncParticles ticks every particle (all worlds) on its own worker
-            // threads. A second ParticleEngine.tick() from here races with its cleanup and can crash
-            // ("particle" is null in AsyncTickBehavior.shouldRemove), so leave the ticking to it.
-            if (!ip_asyncParticlesLoaded) {
-                CLIENT.particleEngine.tick();
+            IEGameRenderer ieGameRenderer = (IEGameRenderer) CLIENT.gameRenderer;
+            ieGameRenderer.ip_setCamera(farSideCamera);
+            try {
+                if (newWorld.getGameTime() % 2 == 0) {
+                    // it costs some CPU time
+                    newWorld.animateTick(
+                        (int) center.x, (int) center.y, (int) center.z
+                    );
+                }
+                
+                // TFC Immersive Portals: AsyncParticles ticks every particle (all worlds) on its own worker
+                // threads. A second ParticleEngine.tick() from here races with its cleanup and can crash
+                // ("particle" is null in AsyncTickBehavior.shouldRemove), so leave the ticking to it.
+                if (!ip_asyncParticlesLoaded) {
+                    CLIENT.particleEngine.tick();
+                }
             }
-            
-            ((IECamera) camera).portal_setPos(oldCameraPos);
+            finally {
+                ieGameRenderer.ip_setCamera(playerCamera);
+            }
         });
         
         

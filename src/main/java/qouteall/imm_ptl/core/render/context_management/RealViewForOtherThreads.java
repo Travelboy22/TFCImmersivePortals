@@ -27,6 +27,11 @@ import java.util.concurrent.atomic.LongAdder;
  * ({@link qouteall.imm_ptl.core.mixin.client.render.MixinGameRenderer}). {@code Minecraft.level}
  * is a field, so the world part has to be put into each reader; see
  * {@link qouteall.imm_ptl.core.compat.IPVoiceChatCompat}.
+ * <p>
+ * The same holds for the short step on every tick in which particles are made at the far side
+ * of a nearby portal: a camera of its own is the main camera for that step
+ * ({@code ClientWorldLoader.tickRemoteWorldRandomTicksClient}), and the player's own camera
+ * is never moved away from the player.
  */
 public final class RealViewForOtherThreads {
     /**
