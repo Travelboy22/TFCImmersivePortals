@@ -1,4 +1,4 @@
-// Modified by Travelboy22 for TFC Immersive Portals (2026): AsyncParticles, More Darkness, TFC Volcanoes, TerraFirmaCraft, Distant Horizons and Immersive Optimization mixins.
+// Modified by Travelboy22 for TFC Immersive Portals (2026): AsyncParticles, More Darkness, TFC Volcanoes, TerraFirmaCraft, Distant Horizons, Immersive Optimization and Simple Voice Chat mixins.
 package qouteall.imm_ptl.core.compat;
 
 import net.neoforged.fml.loading.LoadingModList;
@@ -53,6 +53,11 @@ public class IPCompatMixinPlugin implements IMixinConfigPlugin {
         // TFC Immersive Portals: Distant Horizons' hook check trips on one long frame
         if (mixinClassName.contains("DistantHorizons")) {
             return modList.getModFileById(IPDistantHorizonsCompat.DH_MOD_ID) != null;
+        }
+        
+        // TFC Immersive Portals: Simple Voice Chat looks speakers up in whatever world is current
+        if (mixinClassName.contains("VoiceChat")) {
+            return modList.getModFileById(IPVoiceChatCompat.MOD_ID) != null;
         }
         
         if (mixinClassName.contains("IrisSodium")) {
