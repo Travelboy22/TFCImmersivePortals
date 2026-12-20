@@ -1,7 +1,7 @@
 # TFC Immersive Portals (Unofficial Fork)
 
 An unofficial fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/ImmersivePortalsModForNeo) 6.0.7
-by qouteall, Nick1st and the iPortalTeam contributors. Made by Travelboy22 for the TerraFormaRoma modpack: NeoForge
+by qouteall, Nick1st and the iPortalTeam contributors. Made by Travelboy22 for the Terraforma Roma modpack: NeoForge
 1.21.1 with TerraFirmaCraft, Sodium 0.8, Iris and Distant Horizons. Apache License 2.0, like the original.
 
 - This is not an official Immersive Portals release. Report problems with this fork here, not to the Immersive
