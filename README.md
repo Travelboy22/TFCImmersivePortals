@@ -10,8 +10,9 @@ by qouteall, Nick1st and the iPortalTeam contributors. Made by Travelboy22 for t
 - Mod ids: `tfcimmersiveportals`, `tfcimmersiveportals_util`, `tfcimmersiveportals_extras`. The Java packages are the
   original's, so do not install it next to the original mod.
 - Files changed by the fork start with a "Modified by Travelboy22" comment.
-- Building: put the Sodium 0.8.13 and Iris 1.8.14 jars for NeoForge 1.21.1 into `deps/` (they are not in the
-  repository), then run `./gradlew build`.
+- Building: the build compiles against two jars that are not in the repository. Put them into `deps/`:
+  `net.caffeinemc.sodium-neoforge-0.8.13+mc1.21.1-mod.jar` (found inside the Sodium 0.8.13 NeoForge jar under
+  `META-INF/jarjar/`) and `iris-neoforge-1.8.14-beta.1+mc1.21.1.jar`. Then run `./gradlew build`.
 
 The original README of Immersive Portals follows, unchanged.
 
