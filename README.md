@@ -1,3 +1,22 @@
+# TFC Immersive Portals (Unofficial Fork)
+
+An unofficial fork of [Immersive Portals for NeoForge](https://github.com/iPortalTeam/ImmersivePortalsModForNeo) 6.0.7
+by qouteall, Nick1st and the iPortalTeam contributors. Made by Travelboy22 for the TerraFormaRoma modpack: NeoForge
+1.21.1 with TerraFirmaCraft, Sodium 0.8, Iris and Distant Horizons. Apache License 2.0, like the original.
+
+- This is not an official Immersive Portals release. Report problems with this fork here, not to the Immersive
+  Portals team.
+- What the fork changes, version by version: [CHANGES-TFC.md](CHANGES-TFC.md). Credits: [NOTICE](NOTICE).
+- Mod ids: `tfcimmersiveportals`, `tfcimmersiveportals_util`, `tfcimmersiveportals_extras`. The Java packages are the
+  original's, so do not install it next to the original mod.
+- Files changed by the fork start with a "Modified by Travelboy22" comment.
+- Building: put the Sodium 0.8.13 and Iris 1.8.14 jars for NeoForge 1.21.1 into `deps/` (they are not in the
+  repository), then run `./gradlew build`.
+
+The original README of Immersive Portals follows, unchanged.
+
+---
+
 # Immersive Portals Mod
 
 It's a Minecraft mod that provides see-through portals and seamless teleportation. It also can create "Non-Euclidean" (Uneuclidean) space effect.
